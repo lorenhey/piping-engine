@@ -1,6 +1,7 @@
 /**
- * PIPING ENGINE - Renderizador Gráfico de Curvas de Bomba y Sistema (H-Q & NPSH)
- * Canvas HTML5 de alta resolución, ejes cartesianos dobles, punto de trabajo y crosshair interactivo.
+ * piping-engine — Gráfico técnico de curvas H-Q, sistema, rendimiento y NPSHr.
+ * Canvas HTML5 adaptado a tema claro (blanco clásico) y oscuro (negro clásico),
+ * con escalas redondas, sin resplandores ni superposición de rótulos.
  */
 
 class PumpChartRenderer {
@@ -9,12 +10,11 @@ class PumpChartRenderer {
     this.ctx = canvas.getContext('2d');
     this.engine = engine;
 
-    this.padding = { top: 35, right: 65, bottom: 50, left: 65 };
+    this.padding = { top: 26, right: 64, bottom: 48, left: 64 };
     this.mouseX = -1;
     this.mouseY = -1;
     this.isHovering = false;
 
-    // Datos del cálculo actual
     this.pumpDef = null;
     this.systemParams = null;
     this.operatingPoint = null;
@@ -24,16 +24,73 @@ class PumpChartRenderer {
     this.resize();
   }
 
+  getPalette() {
+    const isDark = document.documentElement.getAttribute('data-resolved-theme') === 'dark';
+    if (isDark) {
+      return {
+        bg: '#000000',
+        plotBg: '#080808',
+        grid: '#242424',
+        frame: '#888888',
+        text: '#f2f2f2',
+        textMuted: '#b0b0b0',
+        pump: '#6ab0f3',
+        system: '#f2f2f2',
+        eta: '#66cc80',
+        npshr: '#f26d6d',
+        guide: '#777777',
+        tooltipBg: '#0d0d0d',
+        tooltipBorder: '#777777',
+        opFill: '#000000',
+        opStroke: '#6ab0f3'
+      };
+    }
+    return {
+      bg: '#ffffff',
+      plotBg: '#ffffff',
+      grid: '#e2e2e2',
+      frame: '#222222',
+      text: '#000000',
+      textMuted: '#444444',
+      pump: '#004488',
+      system: '#111111',
+      eta: '#146630',
+      npshr: '#a31212',
+      guide: '#666666',
+      tooltipBg: '#ffffff',
+      tooltipBorder: '#222222',
+      opFill: '#ffffff',
+      opStroke: '#004488'
+    };
+  }
+
+  niceMaxAndStep(rawMax, targetTicks = 5) {
+    const safeMax = Math.max(1, rawMax);
+    const roughStep = safeMax / targetTicks;
+    const pow10 = Math.pow(10, Math.floor(Math.log10(roughStep)));
+    const frac = roughStep / pow10;
+    let niceFrac = 1;
+    if (frac <= 1) niceFrac = 1;
+    else if (frac <= 2) niceFrac = 2;
+    else if (frac <= 2.5) niceFrac = 2.5;
+    else if (frac <= 5) niceFrac = 5;
+    else niceFrac = 10;
+
+    const step = niceFrac * pow10;
+    const max = Math.ceil(safeMax / step) * step;
+    return { max, step };
+  }
+
   resize() {
     const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
     const dpr = window.devicePixelRatio || 1;
     this.width = rect.width;
     this.height = rect.height;
 
-    this.canvas.width = this.width * dpr;
-    this.canvas.height = this.height * dpr;
-    this.ctx.resetTransform();
-    this.ctx.scale(dpr, dpr);
+    this.canvas.width = Math.round(this.width * dpr);
+    this.canvas.height = Math.round(this.height * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   setupEvents() {
@@ -65,358 +122,414 @@ class PumpChartRenderer {
   }
 
   render() {
+    if (!this.width || !this.height) this.resize();
+    if (!this.width || !this.height) return;
+
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.width, this.height);
+    const pal = this.getPalette();
+
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, this.width, this.height);
 
     if (!this.pumpDef || !this.systemParams) {
-      this.renderEmptyState(ctx);
+      ctx.fillStyle = pal.textMuted;
+      ctx.font = '13px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Configure los parámetros para trazar las curvas H-Q.', this.width / 2, this.height / 2);
       return;
     }
 
     const plotW = this.width - this.padding.left - this.padding.right;
     const plotH = this.height - this.padding.top - this.padding.bottom;
+    if (plotW <= 40 || plotH <= 40) return;
 
-    // Rangos de escala
-    const maxQ = Math.max(50.0, (this.operatingPoint ? this.operatingPoint.flow_m3h * 1.6 : 60.0));
-    const maxH = Math.max(40.0, (this.operatingPoint ? this.operatingPoint.head_m * 1.5 : 50.0));
+    const runoutQ = this.engine.getPumpRunoutFlow(this.pumpDef, this.currentHz);
+    const shutoffH = this.engine.evalPumpCurve(this.pumpDef, 0, this.currentHz).head_m;
+    const opQ = this.operatingPoint ? this.operatingPoint.flow_m3h : 0;
+    const opH = this.operatingPoint ? this.operatingPoint.head_m : 0;
+    const reqStaticH = this.operatingPoint ? this.operatingPoint.required_static_head_m : 0;
 
-    // Funciones de mapeo de coordenadas
+    const rawMaxQ = Math.max(runoutQ * 1.05, opQ * 1.45, 25);
+    const rawMaxH = Math.max(shutoffH * 1.15, opH * 1.35, reqStaticH * 1.15, 20);
+
+    const qAxis = this.niceMaxAndStep(rawMaxQ, 6);
+    const hAxis = this.niceMaxAndStep(rawMaxH, 5);
+    const maxQ = qAxis.max;
+    const maxH = hAxis.max;
+
     const mapX = (q) => this.padding.left + (q / maxQ) * plotW;
     const mapY = (h) => this.padding.top + plotH - (h / maxH) * plotH;
-    const mapYEta = (eta) => this.padding.top + plotH - (eta / 1.0) * plotH; // 0% a 100%
+    const mapYEta = (eta) => this.padding.top + plotH - eta * plotH;
 
-    // 1. Rejilla y Ejes Cartesianos
-    this.renderGrid(ctx, plotW, plotH, maxQ, maxH);
+    this.renderGrid(ctx, pal, plotW, plotH, qAxis, hAxis);
 
-    // 2. Curva del Sistema H_sys(Q)
-    this.renderSystemCurve(ctx, mapX, mapY, maxQ);
+    // Recortar trazos dentro del área de gráfico para evitar desbordes
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(this.padding.left, this.padding.top, plotW, plotH);
+    ctx.clip();
 
-    // 3. Curva de la Bomba H_bomba(Q)
-    this.renderPumpCurve(ctx, mapX, mapY, maxQ);
+    this.renderSystemCurve(ctx, pal, mapX, mapY, maxQ);
+    this.renderPumpCurve(ctx, pal, mapX, mapY, maxQ);
+    this.renderEfficiencyCurve(ctx, pal, mapX, mapYEta, maxQ);
+    this.renderNPSHRCurve(ctx, pal, mapX, mapY, maxQ);
 
-    // 4. Curva de Rendimiento eta(Q)
-    this.renderEfficiencyCurve(ctx, mapX, mapYEta, maxQ);
+    ctx.restore();
 
-    // 5. Curva de NPSHr(Q)
-    this.renderNPSHRCurve(ctx, mapX, mapY, maxQ);
-
-    // 6. Punto de Operación (Intersección)
-    if (this.operatingPoint && this.operatingPoint.flow_m3h > 0) {
-      this.renderOperatingPoint(ctx, mapX, mapY);
+    if (this.operatingPoint) {
+      if (this.operatingPoint.no_operating_point) {
+        this.renderNoIntersectionBanner(ctx, pal, plotW);
+      } else if (this.operatingPoint.flow_m3h > 0) {
+        this.renderOperatingPoint(ctx, pal, mapX, mapY);
+      }
     }
 
-    // 7. Crosshair y Tooltip interactivo si el mouse está sobre el gráfico
-    if (this.isHovering && this.mouseX >= this.padding.left && this.mouseX <= this.width - this.padding.right) {
-      this.renderCrosshair(ctx, mapX, mapY, maxQ, maxH, plotH);
+    if (
+      this.isHovering &&
+      this.mouseX >= this.padding.left &&
+      this.mouseX <= this.width - this.padding.right &&
+      this.mouseY >= this.padding.top &&
+      this.mouseY <= this.height - this.padding.bottom
+    ) {
+      this.renderCrosshair(ctx, pal, mapX, mapY, maxQ, maxH);
     }
   }
 
-  renderEmptyState(ctx) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-    ctx.font = '14px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Configurá los parámetros para generar las curvas características H-Q', this.width / 2, this.height / 2);
-  }
-
-  renderGrid(ctx, plotW, plotH, maxQ, maxH) {
+  renderGrid(ctx, pal, plotW, plotH, qAxis, hAxis) {
     ctx.save();
 
-    // Fondo del área de trazado
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+    ctx.fillStyle = pal.plotBg;
     ctx.fillRect(this.padding.left, this.padding.top, plotW, plotH);
 
-    // Líneas de grilla horizontales (Altura H)
-    const hSteps = 5;
     ctx.lineWidth = 1;
-    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.font = '11px Consolas, "DejaVu Sans Mono", "Courier New", monospace';
 
-    for (let i = 0; i <= hSteps; i++) {
-      const hVal = (maxH / hSteps) * i;
-      const y = this.padding.top + plotH - (i / hSteps) * plotH;
+    // Horizontales (Altura H izquierda, Rendimiento % derecha)
+    const hTicks = Math.round(hAxis.max / hAxis.step);
+    for (let i = 0; i <= hTicks; i++) {
+      const hVal = i * hAxis.step;
+      const ratio = hVal / hAxis.max;
+      const y = this.padding.top + plotH - ratio * plotH;
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.strokeStyle = pal.grid;
       ctx.beginPath();
-      ctx.moveTo(this.padding.left, y);
-      ctx.lineTo(this.width - this.padding.right, y);
+      ctx.moveTo(this.padding.left, Math.round(y) + 0.5);
+      ctx.lineTo(this.width - this.padding.right, Math.round(y) + 0.5);
       ctx.stroke();
 
-      // Etiqueta Eje Y Izquierdo (H [m])
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = pal.textMuted;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`${hVal.toFixed(0)} m`, this.padding.left - 10, y);
-
-      // Etiqueta Eje Y Derecho (Rendimiento %)
-      const etaVal = (100 / hSteps) * i;
-      ctx.fillStyle = '#34d399';
-      ctx.textAlign = 'left';
-      ctx.fillText(`${etaVal.toFixed(0)}%`, this.width - this.padding.right + 10, y);
+      ctx.fillText(Number.isInteger(hVal) ? `${hVal}` : hVal.toFixed(1), this.padding.left - 8, y);
     }
 
-    // Líneas de grilla verticales (Caudal Q)
-    const qSteps = 6;
-    for (let i = 0; i <= qSteps; i++) {
-      const qVal = (maxQ / qSteps) * i;
-      const x = this.padding.left + (i / qSteps) * plotW;
+    // Eje derecho fijo 0, 20, 40, 60, 80, 100 %
+    for (let pct = 0; pct <= 100; pct += 20) {
+      const y = this.padding.top + plotH - (pct / 100) * plotH;
+      ctx.fillStyle = pal.eta;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${pct}%`, this.width - this.padding.right + 8, y);
+    }
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    // Verticales (Caudal Q)
+    const qTicks = Math.round(qAxis.max / qAxis.step);
+    for (let i = 0; i <= qTicks; i++) {
+      const qVal = i * qAxis.step;
+      const ratio = qVal / qAxis.max;
+      const x = this.padding.left + ratio * plotW;
+
+      ctx.strokeStyle = pal.grid;
       ctx.beginPath();
-      ctx.moveTo(x, this.padding.top);
-      ctx.lineTo(x, this.height - this.padding.bottom);
+      ctx.moveTo(Math.round(x) + 0.5, this.padding.top);
+      ctx.lineTo(Math.round(x) + 0.5, this.height - this.padding.bottom);
       ctx.stroke();
 
-      // Etiqueta Eje X (Q [m3/h])
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = pal.textMuted;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillText(`${qVal.toFixed(0)}`, x, this.height - this.padding.bottom + 10);
+      ctx.fillText(Number.isInteger(qVal) ? `${qVal}` : qVal.toFixed(1), x, this.height - this.padding.bottom + 8);
     }
 
     // Marco del gráfico
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-    ctx.strokeRect(this.padding.left, this.padding.top, plotW, plotH);
+    ctx.strokeStyle = pal.frame;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(
+      Math.round(this.padding.left) + 0.5,
+      Math.round(this.padding.top) + 0.5,
+      Math.round(plotW),
+      Math.round(plotH)
+    );
 
-    // Títulos de los Ejes
-    ctx.font = '600 12px Inter, sans-serif';
-    ctx.fillStyle = '#38bdf8';
+    // Títulos de ejes
+    ctx.font = 'bold 12px Arial, Helvetica, sans-serif';
+    ctx.fillStyle = pal.text;
     ctx.textAlign = 'center';
-    ctx.fillText('Caudal Volumétrico Q [m³/h]', this.padding.left + plotW / 2, this.height - 15);
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('Caudal volumétrico Q [m³/h]', this.padding.left + plotW / 2, this.height - 8);
 
     ctx.save();
-    ctx.translate(18, this.padding.top + plotH / 2);
+    ctx.translate(16, this.padding.top + plotH / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.fillText('Altura Manométrica H [m.c.l.]', 0, 0);
+    ctx.textBaseline = 'top';
+    ctx.fillText('Altura manométrica H / NPSHr [m.c.l.]', 0, 0);
     ctx.restore();
 
     ctx.save();
-    ctx.translate(this.width - 15, this.padding.top + plotH / 2);
+    ctx.translate(this.width - 14, this.padding.top + plotH / 2);
     ctx.rotate(Math.PI / 2);
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = pal.eta;
+    ctx.textBaseline = 'top';
     ctx.fillText('Rendimiento η [%]', 0, 0);
     ctx.restore();
 
     ctx.restore();
   }
 
-  renderSystemCurve(ctx, mapX, mapY, maxQ) {
+  renderSystemCurve(ctx, pal, mapX, mapY, maxQ) {
     ctx.save();
-    ctx.strokeStyle = '#f59e0b'; // Dorado / Ámbar
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = pal.system;
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
 
-    const steps = 60;
+    const steps = 80;
     for (let i = 0; i <= steps; i++) {
       const q = (maxQ / steps) * i;
       const res = this.engine.calcSystemCurve({ ...this.systemParams, flow_m3h: q });
       const x = mapX(q);
       const y = mapY(res.h_total_m);
-
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
-
-    // Relleno suave bajo la curva del sistema
-    ctx.lineTo(mapX(maxQ), mapY(0));
-    ctx.lineTo(mapX(0), mapY(0));
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.05)';
-    ctx.fill();
     ctx.restore();
   }
 
-  renderPumpCurve(ctx, mapX, mapY, maxQ) {
+  renderPumpCurve(ctx, pal, mapX, mapY, maxQ) {
     ctx.save();
-    ctx.strokeStyle = '#38bdf8'; // Azul Cian Neón
-    ctx.lineWidth = 3.0;
-    ctx.shadowColor = '#38bdf8';
-    ctx.shadowBlur = 8;
+    ctx.strokeStyle = pal.pump;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
 
-    const steps = 60;
+    const steps = 80;
+    let started = false;
     for (let i = 0; i <= steps; i++) {
       const q = (maxQ / steps) * i;
       const res = this.engine.evalPumpCurve(this.pumpDef, q, this.currentHz);
       const x = mapX(q);
       const y = mapY(res.head_m);
-
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      if (!started) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+      if (res.head_m <= 0) break;
     }
     ctx.stroke();
     ctx.restore();
   }
 
-  renderEfficiencyCurve(ctx, mapX, mapYEta, maxQ) {
+  renderEfficiencyCurve(ctx, pal, mapX, mapYEta, maxQ) {
     ctx.save();
-    ctx.strokeStyle = '#34d399'; // Verde Esmeralda
-    ctx.lineWidth = 2.0;
-    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = pal.eta;
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([6, 4]);
     ctx.beginPath();
 
-    const steps = 60;
+    const steps = 80;
     for (let i = 0; i <= steps; i++) {
       const q = (maxQ / steps) * i;
       const res = this.engine.evalPumpCurve(this.pumpDef, q, this.currentHz);
       const x = mapX(q);
       const y = mapYEta(res.eta);
-
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
+      if (res.head_m <= 0) break;
     }
     ctx.stroke();
     ctx.restore();
   }
 
-  renderNPSHRCurve(ctx, mapX, mapY, maxQ) {
+  renderNPSHRCurve(ctx, pal, mapX, mapY, maxQ) {
     ctx.save();
-    ctx.strokeStyle = '#ef4444'; // Rojo Carmesí
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = pal.npshr;
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([2, 3]);
     ctx.beginPath();
 
-    const steps = 60;
+    const steps = 80;
     for (let i = 0; i <= steps; i++) {
       const q = (maxQ / steps) * i;
       const res = this.engine.evalPumpCurve(this.pumpDef, q, this.currentHz);
       const x = mapX(q);
       const y = mapY(res.npshr_m);
-
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
+      if (res.head_m <= 0) break;
     }
     ctx.stroke();
     ctx.restore();
   }
 
-  renderOperatingPoint(ctx, mapX, mapY) {
+  renderNoIntersectionBanner(ctx, pal, plotW) {
+    ctx.save();
+    const msg = 'Sin intersección: H_bomba(0) < H_estático del sistema';
+    ctx.font = 'bold 12px Arial, Helvetica, sans-serif';
+    const w = ctx.measureText(msg).width + 20;
+    const x = this.padding.left + (plotW - w) / 2;
+    const y = this.padding.top + 14;
+    ctx.fillStyle = pal.tooltipBg;
+    ctx.strokeStyle = pal.npshr;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(x, y, w, 26);
+    ctx.strokeRect(x, y, w, 26);
+    ctx.fillStyle = pal.npshr;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(msg, x + w / 2, y + 13);
+    ctx.restore();
+  }
+
+  renderOperatingPoint(ctx, pal, mapX, mapY) {
     const q_op = this.operatingPoint.flow_m3h;
     const h_op = this.operatingPoint.head_m;
-
     const opX = mapX(q_op);
     const opY = mapY(h_op);
 
     ctx.save();
 
-    // Líneas de proyección punteadas
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-    ctx.lineWidth = 1.2;
-    ctx.setLineDash([4, 4]);
+    // Proyecciones a los ejes
+    ctx.strokeStyle = pal.guide;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
 
-    // Hacia eje X
     ctx.beginPath();
     ctx.moveTo(opX, opY);
     ctx.lineTo(opX, this.height - this.padding.bottom);
-    ctx.stroke();
-
-    // Hacia eje Y
-    ctx.beginPath();
     ctx.moveTo(opX, opY);
     ctx.lineTo(this.padding.left, opY);
     ctx.stroke();
+    ctx.setLineDash([]);
 
-    // Círculo del Punto de Trabajo con halo pulsante
-    ctx.beginPath();
-    ctx.arc(opX, opY, 9, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-    ctx.fill();
-
+    // Marcador de intersección limpio
     ctx.beginPath();
     ctx.arc(opX, opY, 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#38bdf8';
-    ctx.shadowBlur = 12;
+    ctx.fillStyle = pal.opFill;
     ctx.fill();
-
-    // Cartel flotante del Punto de Trabajo
-    const badgeW = 160;
-    const badgeH = 46;
-    let bx = opX + 15;
-    let by = opY - badgeH - 10;
-
-    if (bx + badgeW > this.width - this.padding.right) bx = opX - badgeW - 15;
-    if (by < this.padding.top) by = opY + 15;
-
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, badgeW, badgeH, 6);
-    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = pal.opStroke;
     ctx.stroke();
 
-    ctx.fillStyle = '#fff';
-    ctx.font = '600 11px Inter, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('Punto de Operación (OP)', bx + 8, by + 16);
+    // Rótulo dimensionado dinámicamente para evitar superposición
+    const line1 = 'Punto de operación (OP)';
+    const line2 = `Q = ${q_op.toFixed(2)} m³/h  |  H = ${h_op.toFixed(2)} m`;
 
-    ctx.font = '11px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillText(`Q = ${q_op.toFixed(1)} m³/h`, bx + 8, by + 32);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillText(`H = ${h_op.toFixed(1)} m`, bx + 95, by + 32);
+    ctx.font = 'bold 11px Arial, Helvetica, sans-serif';
+    const w1 = ctx.measureText(line1).width;
+    ctx.font = '11px Consolas, "DejaVu Sans Mono", "Courier New", monospace';
+    const w2 = ctx.measureText(line2).width;
+
+    const padX = 9;
+    const boxW = Math.ceil(Math.max(w1, w2) + padX * 2);
+    const boxH = 40;
+
+    let bx = opX + 12;
+    let by = opY - boxH - 10;
+    if (bx + boxW > this.width - this.padding.right - 4) {
+      bx = opX - boxW - 12;
+    }
+    if (bx < this.padding.left + 4) {
+      bx = this.padding.left + 4;
+    }
+    if (by < this.padding.top + 4) {
+      by = opY + 12;
+    }
+
+    ctx.fillStyle = pal.tooltipBg;
+    ctx.strokeStyle = pal.opStroke;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.strokeRect(bx, by, boxW, boxH);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = pal.text;
+    ctx.font = 'bold 11px Arial, Helvetica, sans-serif';
+    ctx.fillText(line1, bx + padX, by + 6);
+
+    ctx.font = '11px Consolas, "DejaVu Sans Mono", "Courier New", monospace';
+    ctx.fillStyle = pal.opStroke;
+    ctx.fillText(line2, bx + padX, by + 22);
 
     ctx.restore();
   }
 
-  renderCrosshair(ctx, mapX, mapY, maxQ, maxH, plotH) {
+  renderCrosshair(ctx, pal, mapX, mapY, maxQ, maxH) {
     const plotW = this.width - this.padding.left - this.padding.right;
     const q_cursor = ((this.mouseX - this.padding.left) / plotW) * maxQ;
-
     if (q_cursor < 0 || q_cursor > maxQ) return;
 
     ctx.save();
-    // Línea vertical de mira
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.strokeStyle = pal.guide;
     ctx.lineWidth = 1;
+    ctx.setLineDash([2, 2]);
     ctx.beginPath();
     ctx.moveTo(this.mouseX, this.padding.top);
     ctx.lineTo(this.mouseX, this.height - this.padding.bottom);
     ctx.stroke();
+    ctx.setLineDash([]);
 
-    // Evaluar valores en Q cursor
-    const pump_val = this.engine.evalPumpCurve(this.pumpDef, q_cursor, this.currentHz);
-    const sys_val = this.engine.calcSystemCurve({ ...this.systemParams, flow_m3h: q_cursor });
+    const pumpVal = this.engine.evalPumpCurve(this.pumpDef, q_cursor, this.currentHz);
+    const sysVal = this.engine.calcSystemCurve({ ...this.systemParams, flow_m3h: q_cursor });
 
-    // Puntos sobre las curvas
-    const py = mapY(pump_val.head_m);
-    const sy = mapY(sys_val.h_total_m);
+    const py = mapY(pumpVal.head_m);
+    const sy = mapY(sysVal.h_total_m);
 
-    ctx.beginPath();
-    ctx.arc(this.mouseX, py, 4, 0, Math.PI * 2);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fill();
+    if (py >= this.padding.top && py <= this.height - this.padding.bottom) {
+      ctx.beginPath();
+      ctx.arc(this.mouseX, py, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = pal.pump;
+      ctx.fill();
+    }
+    if (sy >= this.padding.top && sy <= this.height - this.padding.bottom) {
+      ctx.beginPath();
+      ctx.arc(this.mouseX, sy, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = pal.system;
+      ctx.fill();
+    }
 
-    ctx.beginPath();
-    ctx.arc(this.mouseX, sy, 4, 0, Math.PI * 2);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fill();
+    const lines = [
+      { text: `Q = ${q_cursor.toFixed(1)} m³/h`, color: pal.text },
+      { text: `H_bomba = ${pumpVal.head_m.toFixed(1)} m`, color: pal.pump },
+      { text: `H_sistema = ${sysVal.h_total_m.toFixed(1)} m`, color: pal.system },
+      { text: `η = ${(pumpVal.eta * 100).toFixed(1)} %  |  NPSHr = ${pumpVal.npshr_m.toFixed(1)} m`, color: pal.eta }
+    ];
 
-    // Caja de lectura
-    const boxW = 150;
-    const boxH = 70;
+    ctx.font = '11px Consolas, "DejaVu Sans Mono", "Courier New", monospace';
+    let maxW = 0;
+    for (const l of lines) maxW = Math.max(maxW, ctx.measureText(l.text).width);
+
+    const boxW = Math.ceil(maxW + 18);
+    const boxH = lines.length * 16 + 10;
     let rx = this.mouseX + 12;
     let ry = this.mouseY - boxH / 2;
-    if (rx + boxW > this.width - this.padding.right) rx = this.mouseX - boxW - 12;
+    if (rx + boxW > this.width - this.padding.right - 4) rx = this.mouseX - boxW - 12;
+    if (ry < this.padding.top + 4) ry = this.padding.top + 4;
+    if (ry + boxH > this.height - this.padding.bottom - 4) ry = this.height - this.padding.bottom - boxH - 4;
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.fillStyle = pal.tooltipBg;
+    ctx.strokeStyle = pal.tooltipBorder;
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(rx, ry, boxW, boxH, 6);
-    ctx.fill();
-    ctx.stroke();
+    ctx.fillRect(rx, ry, boxW, boxH);
+    ctx.strokeRect(rx, ry, boxW, boxH);
 
-    ctx.font = '10px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(`Q: ${q_cursor.toFixed(1)} m³/h`, rx + 8, ry + 16);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillText(`H_bomba: ${pump_val.head_m.toFixed(1)} m`, rx + 8, ry + 32);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillText(`H_sistema: ${sys_val.h_total_m.toFixed(1)} m`, rx + 8, ry + 48);
-    ctx.fillStyle = '#34d399';
-    ctx.fillText(`η: ${(pump_val.eta * 100).toFixed(1)}% | NPSHr: ${pump_val.npshr_m.toFixed(1)}m`, rx + 8, ry + 64);
+    ctx.textBaseline = 'top';
+    lines.forEach((l, idx) => {
+      ctx.fillStyle = l.color;
+      ctx.fillText(l.text, rx + 9, ry + 6 + idx * 16);
+    });
 
     ctx.restore();
   }
