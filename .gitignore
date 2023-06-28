@@ -13,4 +13,9 @@ build/
 .mypy_cache/
 *.pdf
 *.html
+!index.html
 *.xlsx
+key.json
+create_repo.py
+upload.bat
+debug_compress.py
