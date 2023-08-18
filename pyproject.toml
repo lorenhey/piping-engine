@@ -8,7 +8,14 @@ version = "2.5.0"
 description = "Motor de cálculo hidráulico y termofluido de código abierto para sistemas de tuberías."
 authors = [{ name = "Loren Hey", email = "Lorenzo.Perez@boxmark.com" }]
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
+classifiers = [
+    "License :: CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Topic :: Scientific/Engineering",
+]
 dependencies = [
     "numpy>=1.24.0",
     "scipy>=1.10.0",
