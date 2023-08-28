@@ -919,3 +919,7 @@ pre.code-block {
     padding: 0;
   }
 }
+
+/* Visibilidad bilingüe ES / EN */
+:root[data-lang="en"] .i18n-es { display: none !important; }
+:root[data-lang="es"] .i18n-en { display: none !important; }

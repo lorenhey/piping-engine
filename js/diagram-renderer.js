@@ -19,6 +19,10 @@ class PipingDiagramRenderer {
     this.resize();
   }
 
+  _t(key, params) {
+    return window.PIPING_I18N ? window.PIPING_I18N.t(key, params) : key;
+  }
+
   getPalette() {
     const isDark = document.documentElement.getAttribute('data-resolved-theme') === 'dark';
     if (isDark) {
@@ -113,7 +117,7 @@ class PipingDiagramRenderer {
     ctx.font = '10px Consolas, "DejaVu Sans Mono", "Courier New", monospace';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    ctx.fillText('Eje bomba (z = 0.0 m)', w - 22, pumpY - 3);
+    ctx.fillText(this._t('diag_datum'), w - 22, pumpY - 3);
     ctx.restore();
 
     // 2. Tanques T-1 y T-2
@@ -122,8 +126,8 @@ class PipingDiagramRenderer {
     const dz = this.params ? this.params.static_head_m : 15.0;
     const pDisc = this.params ? this.params.pressure_disc_bar : 1.013;
 
-    this.drawTank(ctx, pal, t1X, t1TopY, t1W, t1H, 'Tanque T-1', `z = ${zSuct >= 0 ? '+' : ''}${zSuct.toFixed(1)} m`, `${pSuct.toFixed(2)} bar abs`);
-    this.drawTank(ctx, pal, t2X, t2TopY, t2W, t2H, 'Tanque T-2', `Δz = ${dz >= 0 ? '+' : ''}${dz.toFixed(1)} m`, `${pDisc.toFixed(2)} bar abs`);
+    this.drawTank(ctx, pal, t1X, t1TopY, t1W, t1H, this._t('diag_tank1'), `z = ${zSuct >= 0 ? '+' : ''}${zSuct.toFixed(1)} m`, `${pSuct.toFixed(2)} bar abs`);
+    this.drawTank(ctx, pal, t2X, t2TopY, t2W, t2H, this._t('diag_tank2'), `Δz = ${dz >= 0 ? '+' : ''}${dz.toFixed(1)} m`, `${pDisc.toFixed(2)} bar abs`);
 
     // 3. Trazado de cañerías (trazo técnico unifilar limpio)
     ctx.save();
@@ -177,7 +181,7 @@ class PipingDiagramRenderer {
       ctx.font = '10px Consolas, "DejaVu Sans Mono", "Courier New", monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
-      ctx.fillText('HGL (esquemática)', pumpX + 12, pumpJumpY - 3);
+      ctx.fillText(this._t('diag_hgl'), pumpX + 12, pumpJumpY - 3);
       ctx.restore();
     }
 
@@ -205,11 +209,11 @@ class PipingDiagramRenderer {
     ctx.fillStyle = pal.muted;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText(`Succión: L=${lSuct.toFixed(1)} m, ΣK=${kSuct.toFixed(2)}`, vSuctX, suctPipeY + 14);
+    ctx.fillText(`${this._t('diag_suct')}: L=${lSuct.toFixed(1)} m, ΣK=${kSuct.toFixed(2)}`, vSuctX, suctPipeY + 14);
 
     ctx.textBaseline = 'top';
     ctx.fillText(
-      `Impulsión (${this.meta.nps} ${this.meta.schLabel}): L=${lDisc.toFixed(1)} m, ΣK=${kDisc.toFixed(2)}`,
+      `${this._t('diag_disc')} (${this.meta.nps} ${this.meta.schLabel}): L=${lDisc.toFixed(1)} m, ΣK=${kDisc.toFixed(2)}`,
       Math.round((pumpX + riserX) * 0.52),
       headerY + 12
     );
@@ -219,7 +223,7 @@ class PipingDiagramRenderer {
       ctx.fillStyle = pal.accent;
       ctx.font = 'bold 11px Consolas, "DejaVu Sans Mono", "Courier New", monospace';
       const opLabel = this.results.no_operating_point
-        ? `P-101 (${this.meta.hz.toFixed(1)} Hz) — SIN CAUDAL`
+        ? `P-101 (${this.meta.hz.toFixed(1)} Hz) — ${this._t('diag_no_flow')}`
         : `P-101 (${this.meta.hz.toFixed(1)} Hz) · Q=${this.results.flow_m3h.toFixed(1)} m³/h · H=${this.results.head_m.toFixed(1)} m`;
       ctx.fillText(opLabel, pumpX + 20, pumpY + pumpR + 10);
 
@@ -228,7 +232,7 @@ class PipingDiagramRenderer {
         ctx.font = 'bold 11px Consolas, "DejaVu Sans Mono", "Courier New", monospace';
         ctx.textAlign = 'left';
         ctx.fillText(
-          `AVISO: NPSHa (${this.results.npsh_available_m.toFixed(2)} m) < margen sobre NPSHr (${this.results.npsh_required_m.toFixed(2)} m)`,
+          this._t('diag_warn', { npsha: this.results.npsh_available_m.toFixed(2), npshr: this.results.npsh_required_m.toFixed(2) }),
           t1X,
           h - 16
         );

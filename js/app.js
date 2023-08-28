@@ -1,15 +1,18 @@
 /**
- * piping-engine — Coordinador de interfaz web estática.
- * Maneja el tema Sistema/Oscuro/Claro, navegación de módulos, estado independiente
- * de cada calculadora, renderizado de gráficos y memoria técnica imprimible.
+ * piping-engine — Coordinador de interfaz web estática (ES / EN).
+ * Static web interface coordinator (Spanish default / English).
  */
 
 document.addEventListener('DOMContentLoaded', () => {
   const data = window.PIPING_DATA;
-  if (!data) {
-    console.error('No se encontró window.PIPING_DATA.');
+  const i18n = window.PIPING_I18N;
+  if (!data || !i18n) {
+    console.error('Missing window.PIPING_DATA or window.PIPING_I18N.');
     return;
   }
+
+  const t = (key, params) => i18n.t(key, params);
+  const pick = (obj, field) => i18n.pick(obj, field);
 
   const engine = new HydraulicEngine();
   const chartCanvas = document.getElementById('pump-chart-canvas');
@@ -17,6 +20,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const chartRenderer = chartCanvas ? new PumpChartRenderer(chartCanvas, engine) : null;
   const diagramRenderer = diagramCanvas ? new PipingDiagramRenderer(diagramCanvas) : null;
+
+  // =========================================================================
+  // GESTIÓN DE IDIOMA: ES (DEFAULT) / EN
+  // =========================================================================
+  const langButtons = document.querySelectorAll('[data-lang-btn]');
+  langButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      i18n.setLang(btn.getAttribute('data-lang-btn'), true);
+    });
+  });
 
   // =========================================================================
   // GESTIÓN DE TEMA: SISTEMA (DEFAULT) / OSCURO / CLARO
@@ -133,7 +146,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function formatInt(n) {
-    return Math.round(n).toLocaleString('es-AR');
+    const locale = i18n.getLang() === 'en' ? 'en-US' : 'es-AR';
+    return Math.round(n).toLocaleString(locale);
   }
 
   function statusClass(level) {
@@ -144,10 +158,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function velocityAssessment(v) {
-    if (v <= 0) return { level: 'neutral', text: 'Sin circulación.' };
-    if (v > 3.0) return { level: 'danger', text: 'Elevada (> 3.0 m/s): posible erosión, ruido o pérdida excesiva.' };
-    if (v < 0.7) return { level: 'warn', text: 'Baja (< 0.7 m/s): posible sedimentación o cañería holgada.' };
-    return { level: 'ok', text: 'Dentro del rango orientativo usual para líquidos (0.7–3.0 m/s).' };
+    if (v <= 0) return { level: 'neutral', text: t('vel_none') };
+    if (v > 3.0) return { level: 'danger', text: t('vel_high') };
+    if (v < 0.7) return { level: 'warn', text: t('vel_low') };
+    return { level: 'ok', text: t('vel_ok') };
   }
 
   // =========================================================================
@@ -196,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function fillFluidOptions(selectEl, selectedId) {
     fillSelect(
       selectEl,
-      Object.values(data.fluids).map((f) => ({ value: f.id, label: f.name })),
+      Object.values(data.fluids).map((f) => ({ value: f.id, label: pick(f, 'name') })),
       selectedId
     );
   }
@@ -206,7 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
       selectEl,
       Object.values(data.materials).map((m) => ({
         value: m.id,
-        label: `${m.name} (ε ≈ ${m.roughness_mm} mm)`
+        label: `${pick(m, 'name')} (ε ≈ ${m.roughness_mm} mm)`
       })),
       selectedId
     );
@@ -224,10 +238,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function initDropdowns() {
-    // Módulo 1: Bomba
     fillSelect(
       document.getElementById('select-preset'),
-      data.presets.map((p) => ({ value: p.id, label: p.title })),
+      data.presets.map((p) => ({ value: p.id, label: pick(p, 'title') })),
       pumpState.presetId
     );
     fillFluidOptions(document.getElementById('select-fluid'), pumpState.fluidId);
@@ -235,16 +248,14 @@ document.addEventListener('DOMContentLoaded', () => {
     fillNpsOptions(document.getElementById('select-nps'), pumpState.pipeNps);
     fillSelect(
       document.getElementById('select-pump'),
-      data.pumps.map((p) => ({ value: p.id, label: p.name })),
+      data.pumps.map((p) => ({ value: p.id, label: pick(p, 'name') })),
       pumpState.pumpId
     );
 
-    // Módulo 2: Tubería individual (estado separado)
     fillFluidOptions(document.getElementById('single-select-fluid'), singleState.fluidId);
     fillMaterialOptions(document.getElementById('single-select-mat'), singleState.materialId);
     fillNpsOptions(document.getElementById('single-select-nps'), singleState.pipeNps);
 
-    // Módulo 4: Válvula de control (estado separado)
     fillFluidOptions(document.getElementById('cv-select-fluid'), valveState.fluidId);
   }
 
@@ -292,7 +303,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const p = data.presets.find((item) => item.id === pumpState.presetId);
     const presetHint = document.getElementById('preset-hint');
-    if (presetHint && p) presetHint.textContent = p.summary;
+    if (presetHint && p) presetHint.textContent = pick(p, 'summary');
 
     set('select-preset', pumpState.presetId);
     set('select-fluid', pumpState.fluidId);
@@ -321,7 +332,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const pipeIdMm = getInternalDiameterMm(pumpState.pipeNps, pumpState.pipeSch);
     const areaCm2 = Math.PI * Math.pow(pipeIdMm / 10.0, 2) / 4.0;
 
-    // Notas de entrada transparentes
     const fluidHint = document.getElementById('fluid-props-hint');
     if (fluidHint) {
       fluidHint.textContent = `ρ = ${fluid.density.toFixed(1)} kg/m³ · μ = ${(fluid.viscosity * 1000).toFixed(3)} mPa·s · Pv = ${(fluid.vapor_pressure / 1000).toFixed(2)} kPa abs`;
@@ -329,13 +339,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const geomHint = document.getElementById('pump-geom-hint');
     if (geomHint) {
-      geomHint.textContent = `Geometría real usada en el cálculo: D_int = ${pipeIdMm.toFixed(2)} mm · OD = ${sched.od_mm.toFixed(1)} mm · A = ${areaCm2.toFixed(2)} cm²`;
+      geomHint.textContent = t('geom_hint', {
+        id: pipeIdMm.toFixed(2),
+        od: sched.od_mm.toFixed(1),
+        area: areaCm2.toFixed(2)
+      });
     }
 
     const rpm = pumpDef.nominal_speed_rpm * (pumpState.vfdHz / pumpDef.nominal_hz);
     const vfdHint = document.getElementById('vfd-rpm-hint');
     if (vfdHint) {
-      vfdHint.textContent = `Velocidad escalada: ${Math.round(rpm)} RPM (${((pumpState.vfdHz / pumpDef.nominal_hz) * 100).toFixed(0)} % de nominal ${pumpDef.nominal_speed_rpm} RPM)`;
+      vfdHint.textContent = t('vfd_hint', {
+        rpm: Math.round(rpm),
+        pct: ((pumpState.vfdHz / pumpDef.nominal_hz) * 100).toFixed(0),
+        nom: pumpDef.nominal_speed_rpm
+      });
     }
 
     const systemParams = {
@@ -382,7 +400,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const el = document.getElementById(id);
       if (el) el.textContent = text;
     };
-    set('side-fluid', calc.fluid.name);
+    set('side-fluid', pick(calc.fluid, 'name'));
     set('side-pipe', `${pumpState.pipeNps} ${scheduleLabel(pumpState.pipeSch)}`);
     set('side-id', `${calc.pipeIdMm.toFixed(2)} mm`);
     set('side-hz', `${pumpState.vfdHz.toFixed(1)} Hz`);
@@ -398,10 +416,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (op.no_operating_point) {
       container.innerHTML = `
         <div class="inline-notice">
-          <span class="status-err">Sin punto de operación:</span>
-          la altura a caudal nulo de la bomba (<strong>${op.shutoff_head_m.toFixed(2)} m</strong> a ${pumpState.vfdHz.toFixed(1)} Hz)
-          es menor que la carga estática total del sistema (<strong>${op.required_static_head_m.toFixed(2)} m</strong>).
-          Caudal resultante: <strong>0.00 m³/h</strong>. Aumente la frecuencia VFD, seleccione una bomba de mayor altura o reduzca la carga estática.
+          ${t('no_op_banner', {
+            shutoff: op.shutoff_head_m.toFixed(2),
+            hz: pumpState.vfdHz.toFixed(1),
+            req: op.required_static_head_m.toFixed(2)
+          })}
         </div>
       `;
       return;
@@ -415,38 +434,38 @@ document.addEventListener('DOMContentLoaded', () => {
     container.innerHTML = `
       <div class="table-wrap">
         <table class="data-table">
-          <caption>Resultados en el punto de operación (intersección H<sub>bomba</sub> = H<sub>sistema</sub>)</caption>
+          <caption>${t('op_caption')}</caption>
           <thead>
             <tr>
-              <th>Magnitud</th>
-              <th class="num">Valor</th>
-              <th>Magnitud</th>
-              <th class="num">Valor</th>
+              <th>${t('th_mag')}</th>
+              <th class="num">${t('th_val')}</th>
+              <th>${t('th_mag')}</th>
+              <th class="num">${t('th_val')}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Caudal operativo Q</td>
+              <td>${t('op_q')}</td>
               <td class="num"><strong>${op.flow_m3h.toFixed(2)} m³/h</strong> (${op.flow_lps.toFixed(2)} L/s · ${op.mass_flow_kgs.toFixed(2)} kg/s)</td>
-              <td>Altura manométrica H</td>
+              <td>${t('op_h')}</td>
               <td class="num"><strong>${op.head_m.toFixed(2)} m</strong> (${op.pressure_bar.toFixed(3)} bar)</td>
             </tr>
             <tr>
-              <td>Velocidad media v</td>
+              <td>${t('op_v')}</td>
               <td class="num"><span class="${velCls}">${op.velocity_ms.toFixed(2)} m/s</span></td>
-              <td>Reynolds / Régimen</td>
+              <td>${t('op_re')}</td>
               <td class="num">${formatInt(op.reynolds)} · <span class="${regCls}">${op.regime_info.regime}</span></td>
             </tr>
             <tr>
-              <td>Factor de fricción Darcy f</td>
+              <td>${t('op_f')}</td>
               <td class="num">${op.friction_factor.toFixed(5)} (${op.friction_iterations} iter.)</td>
-              <td>Rendimiento bomba η</td>
+              <td>${t('op_eta')}</td>
               <td class="num">${(op.efficiency * 100).toFixed(1)} %</td>
             </tr>
             <tr>
-              <td>Potencia hidráulica / al eje</td>
+              <td>${t('op_pow')}</td>
               <td class="num">${op.hydraulic_power_kw.toFixed(2)} kW / <strong>${op.shaft_power_kw.toFixed(2)} kW</strong> (${op.shaft_power_hp.toFixed(2)} HP)</td>
-              <td>Cavitación (NPSHa / NPSHr)</td>
+              <td>${t('op_cav')}</td>
               <td class="num">${op.npsh_available_m.toFixed(2)} / ${op.npsh_required_m.toFixed(2)} m (Δ ${op.npsh_margin_m >= 0 ? '+' : ''}${op.npsh_margin_m.toFixed(2)} m) · <span class="${cavCls}">${op.cavitation_status.label}</span></td>
             </tr>
           </tbody>
@@ -466,65 +485,65 @@ document.addEventListener('DOMContentLoaded', () => {
         <table class="data-table">
           <thead>
             <tr>
-              <th>Término / parámetro</th>
-              <th>Modelo o fuente</th>
-              <th class="num">Valor</th>
+              <th>${t('th_term')}</th>
+              <th>${t('th_src')}</th>
+              <th class="num">${t('th_val')}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Diámetro interno real D<sub>int</sub></td>
+              <td>${t('tr_id')}</td>
               <td>NPS ${pumpState.pipeNps} ${scheduleLabel(pumpState.pipeSch)} (OD ${calc.sched.od_mm.toFixed(1)} mm)</td>
               <td class="num">${calc.pipeIdMm.toFixed(2)} mm</td>
             </tr>
             <tr>
-              <td>Rugosidad absoluta ε / relativa ε/D</td>
-              <td>Valor editable en formulario (material: ${calc.material.name})</td>
+              <td>${t('tr_rough')}</td>
+              <td>${t('tr_rough_src', { mat: pick(calc.material, 'name') })}</td>
               <td class="num">${pumpState.roughnessMm} mm / ${op.rel_roughness.toExponential(3)}</td>
             </tr>
             <tr>
-              <td>Propiedades del fluido (${calc.fluid.name})</td>
-              <td>${calc.fluid.source}</td>
+              <td>${t('tr_fluid', { name: pick(calc.fluid, 'name') })}</td>
+              <td>${pick(calc.fluid, 'source')}</td>
               <td class="num">ρ=${calc.fluid.density.toFixed(1)} kg/m³, μ=${(calc.fluid.viscosity * 1000).toFixed(3)} mPa·s</td>
             </tr>
             <tr>
-              <td>Correlación de fricción Darcy</td>
+              <td>${t('tr_fric')}</td>
               <td>${op.friction_method} (tol = 10⁻⁷)</td>
               <td class="num">f = ${op.friction_factor.toFixed(5)} (${op.friction_iterations} iter.)</td>
             </tr>
             <tr>
-              <td>Carga estática geométrica Δz</td>
-              <td>Diferencia de cota entre tanques</td>
+              <td>${t('tr_geom')}</td>
+              <td>${t('tr_geom_src')}</td>
               <td class="num">${sb.h_geom_m.toFixed(3)} m</td>
             </tr>
             <tr>
-              <td>Carga por diferencia de presión ΔP<sub>tanques</sub>/(ρg)</td>
+              <td>${t('tr_press')}</td>
               <td>(${pumpState.pressureDiscBar.toFixed(3)} − ${pumpState.pressureSuctBar.toFixed(3)}) bar abs</td>
               <td class="num">${sb.h_press_m.toFixed(3)} m</td>
             </tr>
             <tr>
-              <td>Pérdida distribuida en succión h<sub>f,suct</sub></td>
+              <td>${t('tr_hf_s')}</td>
               <td>Darcy-Weisbach, L = ${pumpState.lengthSuct.toFixed(1)} m</td>
               <td class="num">${sb.h_suct_pipe_m.toFixed(3)} m</td>
             </tr>
             <tr>
-              <td>Pérdida localizada en succión h<sub>m,suct</sub></td>
+              <td>${t('tr_hm_s')}</td>
               <td>ΣK<sub>suct</sub> = ${pumpState.kSuct.toFixed(2)}</td>
               <td class="num">${sb.h_suct_minor_m.toFixed(3)} m</td>
             </tr>
             <tr>
-              <td>Pérdida distribuida en impulsión h<sub>f,imp</sub></td>
+              <td>${t('tr_hf_d')}</td>
               <td>Darcy-Weisbach, L = ${pumpState.lengthDisc.toFixed(1)} m</td>
               <td class="num">${sb.h_disc_pipe_m.toFixed(3)} m</td>
             </tr>
             <tr>
-              <td>Pérdida localizada en impulsión h<sub>m,imp</sub></td>
-              <td>ΣK<sub>imp</sub> = ${pumpState.kDisc.toFixed(2)}</td>
+              <td>${t('tr_hm_d')}</td>
+              <td>ΣK<sub>disc</sub> = ${pumpState.kDisc.toFixed(2)}</td>
               <td class="num">${sb.h_disc_minor_m.toFixed(3)} m</td>
             </tr>
             <tr class="row-selected">
-              <td>Altura total requerida por el sistema H<sub>sistema</sub></td>
-              <td>Suma de carga estática + pérdidas dinámicas (bisección: ${op.solver_iterations || 0} iter.)</td>
+              <td>${t('tr_htot')}</td>
+              <td>${t('tr_htot_src', { it: op.solver_iterations || 0 })}</td>
               <td class="num">${sb.h_total_m.toFixed(3)} m</td>
             </tr>
           </tbody>
@@ -534,7 +553,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // =========================================================================
-  // MÓDULO 2: PÉRDIDA EN TUBERÍA INDIVIDUAL (ESTADO INDEPENDIENTE)
+  // MÓDULO 2: PÉRDIDA EN TUBERÍA INDIVIDUAL
   // =========================================================================
   function calculateSinglePipe() {
     const fluid = data.fluids[singleState.fluidId] || data.fluids.water_20;
@@ -568,7 +587,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const vel = velocityAssessment(v);
 
-    // Comparación con diámetros nominales vecinos (anterior, actual, siguiente)
     const idx = data.pipe_schedules.findIndex((s) => s.nps === singleState.pipeNps);
     const candidateIdxs = [idx - 1, idx, idx + 1].filter((i) => i >= 0 && i < data.pipe_schedules.length);
     const candidateRows = candidateIdxs.map((i) => {
@@ -586,7 +604,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const isSelected = c.nps === singleState.pipeNps;
       return `
         <tr class="${isSelected ? 'row-selected' : ''}">
-          <td>NPS ${c.nps} (DN ${c.dn})${isSelected ? ' [actual]' : ''}</td>
+          <td>NPS ${c.nps} (DN ${c.dn})${isSelected ? t('sp_current') : ''}</td>
           <td class="num">${cidMm.toFixed(2)} mm</td>
           <td class="num"><span class="${statusClass(cVelAssess.level)}">${cV.toFixed(2)} m/s</span></td>
           <td class="num">${formatInt(cRe)}</td>
@@ -603,62 +621,62 @@ document.addEventListener('DOMContentLoaded', () => {
     out.innerHTML = `
       <div class="table-wrap">
         <table class="data-table">
-          <caption>Resultados del tramo — NPS ${singleState.pipeNps} ${scheduleLabel(singleState.pipeSch)} (D<sub>int</sub> = ${pipeIdMm.toFixed(2)} mm, OD = ${sched.od_mm.toFixed(1)} mm)</caption>
+          <caption>${t('sp_cap', { nps: singleState.pipeNps, sch: scheduleLabel(singleState.pipeSch), id: pipeIdMm.toFixed(2), od: sched.od_mm.toFixed(1) })}</caption>
           <thead>
             <tr>
-              <th>Parámetro</th>
-              <th class="num">Valor</th>
-              <th>Observación / modelo</th>
+              <th>${t('th_param')}</th>
+              <th class="num">${t('th_val')}</th>
+              <th>${t('th_obs')}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Caudal volumétrico / másico</td>
+              <td>${t('sp_flow')}</td>
               <td class="num">${singleState.flowM3h.toFixed(2)} m³/h (${(qM3s * 1000).toFixed(2)} L/s)</td>
-              <td>Flujo másico: ${mFlow.toFixed(3)} kg/s (ρ = ${fluid.density.toFixed(1)} kg/m³)</td>
+              <td>${t('sp_mflow', { m: mFlow.toFixed(3), rho: fluid.density.toFixed(1) })}</td>
             </tr>
             <tr>
-              <td>Velocidad media v</td>
+              <td>${t('op_v')}</td>
               <td class="num"><span class="${statusClass(vel.level)}">${v.toFixed(3)} m/s</span></td>
               <td>${vel.text}</td>
             </tr>
             <tr>
-              <td>Número de Reynolds (Re)</td>
+              <td>${t('sp_re')}</td>
               <td class="num">${formatInt(re)}</td>
               <td><span class="${statusClass(regime.level)}">${regime.regime}</span> — ${regime.desc}</td>
             </tr>
             <tr>
-              <td>Rugosidad relativa (ε / D<sub>int</sub>)</td>
+              <td>${t('sp_rel')}</td>
               <td class="num">${relRough.toExponential(3)}</td>
               <td>ε = ${singleState.roughnessMm} mm, D<sub>int</sub> = ${pipeIdMm.toFixed(2)} mm</td>
             </tr>
             <tr>
-              <td>Factor de fricción Darcy (f)</td>
+              <td>${t('sp_f')}</td>
               <td class="num">${fric.f.toFixed(5)}</td>
-              <td>${fric.method}${fric.iterations > 0 ? ` (${fric.iterations} iteraciones)` : ''}</td>
+              <td>${fric.method}${fric.iterations > 0 ? ` (${fric.iterations} ${t('sp_iters')})` : ''}</td>
             </tr>
             <tr>
-              <td>Pérdida distribuida (h<sub>f</sub>)</td>
+              <td>${t('sp_hf')}</td>
               <td class="num">${pipeLoss.hf_m.toFixed(3)} m · ${pipeLoss.dp_kpa.toFixed(2)} kPa</td>
-              <td>${pipeLoss.dp_bar.toFixed(4)} bar (gradiente: ${pipeLoss.head_loss_per_100m.toFixed(2)} m/100m · ${pipeLoss.dp_kpa_per_100m.toFixed(1)} kPa/100m)</td>
+              <td>${pipeLoss.dp_bar.toFixed(4)} bar (${t('sp_grad')}: ${pipeLoss.head_loss_per_100m.toFixed(2)} m/100m · ${pipeLoss.dp_kpa_per_100m.toFixed(1)} kPa/100m)</td>
             </tr>
             <tr>
-              <td>Pérdida localizada (h<sub>m</sub>)</td>
+              <td>${t('sp_hm')}</td>
               <td class="num">${minorLoss.hm_m.toFixed(3)} m · ${minorLoss.dp_kpa.toFixed(2)} kPa</td>
               <td>${minorLoss.dp_bar.toFixed(4)} bar (ΣK = ${singleState.kMinor.toFixed(2)})</td>
             </tr>
             <tr>
-              <td>Contribución estática (Δz)</td>
+              <td>${t('sp_dz')}</td>
               <td class="num">${dzM.toFixed(3)} m · ${dzKpa.toFixed(2)} kPa</td>
               <td>${dzBar.toFixed(4)} bar (Δz = ${dzM >= 0 ? '+' : ''}${dzM.toFixed(2)} m)</td>
             </tr>
             <tr class="row-selected">
-              <td>Total pérdidas por fricción (h<sub>f</sub> + h<sub>m</sub>)</td>
+              <td>${t('sp_ftot')}</td>
               <td class="num">${fricTotalM.toFixed(3)} m · ${fricTotalKpa.toFixed(2)} kPa</td>
               <td>${fricTotalBar.toFixed(4)} bar</td>
             </tr>
             <tr class="row-selected">
-              <td>Diferencia total de carga / presión (fricción + Δz)</td>
+              <td>${t('sp_tot')}</td>
               <td class="num">${totalM.toFixed(3)} m · ${totalKpa.toFixed(2)} kPa</td>
               <td>${totalBar.toFixed(4)} bar</td>
             </tr>
@@ -666,18 +684,18 @@ document.addEventListener('DOMContentLoaded', () => {
         </table>
       </div>
 
-      <h3 class="sub-heading">Sensibilidad por diámetro nominal vecino (${scheduleLabel(singleState.pipeSch)}, Q = ${singleState.flowM3h.toFixed(1)} m³/h)</h3>
+      <h3 class="sub-heading">${t('sp_sens_h3', { sch: scheduleLabel(singleState.pipeSch), q: singleState.flowM3h.toFixed(1) })}</h3>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Diámetro candidato</th>
+              <th>${t('sp_cand')}</th>
               <th class="num">D<sub>int</sub></th>
-              <th class="num">Velocidad</th>
+              <th class="num">${t('sp_vel')}</th>
               <th class="num">Reynolds</th>
               <th class="num">Darcy f</th>
-              <th class="num">Gradiente</th>
-              <th class="num">ΔP fricción total</th>
+              <th class="num">${t('sp_grad_th')}</th>
+              <th class="num">${t('sp_dp_th')}</th>
             </tr>
           </thead>
           <tbody>${candidateRows}</tbody>
@@ -696,54 +714,56 @@ document.addEventListener('DOMContentLoaded', () => {
     const op = calc.op;
     const nb = op.npsh_breakdown;
     const fluid = calc.fluid;
+    const fluidName = pick(fluid, 'name');
     const st = op.cavitation_status;
+    const unitHead = i18n.getLang() === 'en' ? 'm' : 'm.c.l.';
 
     container.innerHTML = `
       <div class="inline-notice">
-        <strong>Dictamen:</strong> <span class="${statusClass(st.level)}">${st.label}</span> — ${st.recommendation}
+        <strong>${t('cav_verdict')}</strong> <span class="${statusClass(st.level)}">${st.label}</span> — ${st.recommendation}
       </div>
 
       <div class="table-wrap">
         <table class="data-table">
-          <caption>Evaluación NPSH en el punto de trabajo (Q = ${op.flow_m3h.toFixed(2)} m³/h · ${fluid.name})</caption>
+          <caption>${t('cav_cap', { q: op.flow_m3h.toFixed(2), fluid: fluidName })}</caption>
           <thead>
             <tr>
-              <th>Parámetro</th>
-              <th class="num">Valor</th>
-              <th>Referencia / interpretación</th>
+              <th>${t('th_param')}</th>
+              <th class="num">${t('th_val')}</th>
+              <th>${t('th_ref')}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>NPSH disponible (NPSH<sub>a</sub>)</td>
-              <td class="num"><strong>${op.npsh_available_m.toFixed(2)} m.c.l.</strong></td>
-              <td>Energía neta sobre la tensión de vapor en la brida de aspiración.</td>
+              <td>${t('cav_npsha')}</td>
+              <td class="num"><strong>${op.npsh_available_m.toFixed(2)} ${unitHead}</strong></td>
+              <td>${t('cav_npsha_ref')}</td>
             </tr>
             <tr>
-              <td>NPSH requerido (NPSH<sub>r</sub>)</td>
-              <td class="num">${op.npsh_required_m.toFixed(2)} m.c.l.</td>
-              <td>Curva ilustrativa de la bomba seleccionada (confirmar con curva certificada).</td>
+              <td>${t('cav_npshr')}</td>
+              <td class="num">${op.npsh_required_m.toFixed(2)} ${unitHead}</td>
+              <td>${t('cav_npshr_ref')}</td>
             </tr>
             <tr>
-              <td>Margen absoluto (NPSH<sub>a</sub> − NPSH<sub>r</sub>)</td>
-              <td class="num"><span class="${statusClass(st.level)}">${op.npsh_margin_m >= 0 ? '+' : ''}${op.npsh_margin_m.toFixed(2)} m.c.l.</span></td>
-              <td>Criterio orientativo habitual ANSI/HI: ≥ 1.0 m.</td>
+              <td>${t('cav_margin')}</td>
+              <td class="num"><span class="${statusClass(st.level)}">${op.npsh_margin_m >= 0 ? '+' : ''}${op.npsh_margin_m.toFixed(2)} ${unitHead}</span></td>
+              <td>${t('cav_margin_ref')}</td>
             </tr>
             <tr>
-              <td>Relación NPSH<sub>a</sub> / NPSH<sub>r</sub></td>
+              <td>${t('cav_ratio')}</td>
               <td class="num">${op.npsh_ratio.toFixed(2)}</td>
-              <td>Criterio orientativo habitual ANSI/HI: ≥ 1.30.</td>
+              <td>${t('cav_ratio_ref')}</td>
             </tr>
             <tr>
-              <td>Presión de vapor absoluta P<sub>v</sub>(T)</td>
+              <td>${t('cav_pv')}</td>
               <td class="num">${(fluid.vapor_pressure / 1000).toFixed(2)} kPa abs</td>
-              <td>${(fluid.vapor_pressure / 1e5).toFixed(4)} bar abs (${fluid.name}).</td>
+              <td>${(fluid.vapor_pressure / 1e5).toFixed(4)} bar abs (${fluidName}).</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h3 class="sub-heading">Desglose término a término de NPSH<sub>a</sub></h3>
+      <h3 class="sub-heading">${t('cav_break_h3')}</h3>
       <div class="eq-block">
         NPSH<sub>a</sub> =
         <span class="eq-frac"><span class="eq-num">P<sub>suct,abs</sub></span><span class="eq-den">ρ · g</span></span>
@@ -756,40 +776,40 @@ document.addEventListener('DOMContentLoaded', () => {
         <table class="data-table">
           <thead>
             <tr>
-              <th>Término</th>
-              <th>Origen</th>
-              <th class="num">Aporte (m.c.l.)</th>
+              <th>${t('cav_term')}</th>
+              <th>${t('cav_orig')}</th>
+              <th class="num">${t('cav_contrib')}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Presión absoluta sobre superficie libre (+P<sub>suct,abs</sub> / ρg)</td>
+              <td>${t('cav_t_surf')}</td>
               <td>P<sub>suct</sub> = ${pumpState.pressureSuctBar.toFixed(3)} bar abs</td>
               <td class="num">+${nb.h_surface_m.toFixed(3)}</td>
             </tr>
             <tr>
-              <td>Presión de vapor del líquido (−P<sub>v</sub> / ρg)</td>
+              <td>${t('cav_t_vap')}</td>
               <td>P<sub>v</sub> = ${(fluid.vapor_pressure / 1000).toFixed(2)} kPa abs</td>
               <td class="num">−${nb.h_vapor_m.toFixed(3)}</td>
             </tr>
             <tr>
-              <td>Cota estática de succión (z<sub>suct</sub>)</td>
-              <td>${nb.suction_level_m >= 0 ? 'Succión inundada (nivel sobre eje)' : 'Aspiración negativa (nivel bajo eje)'}</td>
+              <td>${t('cav_t_z')}</td>
+              <td>${nb.suction_level_m >= 0 ? t('cav_flooded') : t('cav_lift')}</td>
               <td class="num">${nb.suction_level_m >= 0 ? '+' : ''}${nb.suction_level_m.toFixed(3)}</td>
             </tr>
             <tr>
-              <td>Pérdida distribuida en línea de succión (−h<sub>f,suct</sub>)</td>
+              <td>${t('cav_t_hf')}</td>
               <td>L<sub>suct</sub> = ${pumpState.lengthSuct.toFixed(1)} m, D<sub>int</sub> = ${calc.pipeIdMm.toFixed(2)} mm</td>
               <td class="num">−${nb.hf_suct_m.toFixed(3)}</td>
             </tr>
             <tr>
-              <td>Pérdida localizada en succión (−h<sub>m,suct</sub>)</td>
+              <td>${t('cav_t_hm')}</td>
               <td>ΣK<sub>suct</sub> = ${pumpState.kSuct.toFixed(2)}</td>
               <td class="num">−${nb.hm_suct_m.toFixed(3)}</td>
             </tr>
             <tr class="row-selected">
-              <td>Total NPSH<sub>a</sub> en brida de succión</td>
-              <td>Suma algebraica</td>
+              <td>${t('cav_t_tot')}</td>
+              <td>${t('cav_sum')}</td>
               <td class="num">${nb.npsh_a_m.toFixed(3)}</td>
             </tr>
           </tbody>
@@ -813,9 +833,9 @@ document.addEventListener('DOMContentLoaded', () => {
     );
 
     const charLabels = {
-      equal_percentage: 'Isoporcentual (R = 50)',
-      linear: 'Lineal',
-      quick_opening: 'Apertura rápida (√x)'
+      equal_percentage: t('t4_char_eq'),
+      linear: t('t4_char_lin'),
+      quick_opening: t('t4_char_qo')
     };
 
     const sweepPcts = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
@@ -844,48 +864,50 @@ document.addEventListener('DOMContentLoaded', () => {
     const out = document.getElementById('control-valve-output');
     if (!out) return;
 
+    const unitHead = i18n.getLang() === 'en' ? 'm' : 'm.c.l.';
+
     out.innerHTML = `
       <div class="table-wrap">
         <table class="data-table">
-          <caption>Resultado en apertura seleccionada (${res.opening_percent} % · ${charLabels[valveState.characteristic]})</caption>
+          <caption>${t('cv_cap', { pct: res.opening_percent, char: charLabels[valveState.characteristic] })}</caption>
           <thead>
             <tr>
-              <th>Magnitud</th>
-              <th class="num">Valor</th>
-              <th>Detalle</th>
+              <th>${t('th_mag')}</th>
+              <th class="num">${t('th_val')}</th>
+              <th>${t('th_detail')}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Gravedad específica (SG)</td>
+              <td>${t('cv_sg')}</td>
               <td class="num">${sg.toFixed(4)}</td>
-              <td>${fluid.name} (ρ = ${fluid.density.toFixed(1)} kg/m³)</td>
+              <td>${pick(fluid, 'name')} (ρ = ${fluid.density.toFixed(1)} kg/m³)</td>
             </tr>
             <tr>
-              <td>C<sub>v</sub> efectivo / K<sub>v</sub> efectivo</td>
+              <td>${t('cv_eff')}</td>
               <td class="num">${res.cv_actual.toFixed(2)} / ${res.kv_actual.toFixed(2)}</td>
-              <td>K<sub>v</sub> = 0.865 · C<sub>v</sub> (sobre C<sub>v,nom</sub> = ${res.cv_rated.toFixed(1)})</td>
+              <td>${t('cv_eff_det', { rated: res.cv_rated.toFixed(1) })}</td>
             </tr>
             <tr class="row-selected">
-              <td>Caída de presión ΔP</td>
+              <td>${t('cv_dp')}</td>
               <td class="num">${res.dp_bar.toFixed(3)} bar · ${res.dp_kpa.toFixed(1)} kPa</td>
-              <td>${res.dp_m.toFixed(2)} m.c.l. (válido para líquido sin flasheo ni flujo bloqueado)</td>
+              <td>${t('cv_dp_det', { m: res.dp_m.toFixed(2) })}</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h3 class="sub-heading">Tabla de aperturas (Q = ${valveState.flowM3h.toFixed(1)} m³/h, C<sub>v,nom</sub> = ${valveState.cvRated.toFixed(1)})</h3>
+      <h3 class="sub-heading">${t('cv_sweep_h3', { q: valveState.flowM3h.toFixed(1), rated: valveState.cvRated.toFixed(1) })}</h3>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th class="num">Apertura</th>
+              <th class="num">${t('cv_open_th')}</th>
               <th class="num">C<sub>v</sub></th>
               <th class="num">K<sub>v</sub></th>
               <th class="num">ΔP (bar)</th>
               <th class="num">ΔP (kPa)</th>
-              <th class="num">ΔP (m.c.l.)</th>
+              <th class="num">ΔP (${unitHead})</th>
             </tr>
           </thead>
           <tbody>${sweepRows}</tbody>
@@ -895,7 +917,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // =========================================================================
-  // MÓDULO 5: MEMORIA DE CÁLCULO (DINÁMICA Y HONESTA)
+  // MÓDULO 5: MEMORIA DE CÁLCULO
   // =========================================================================
   function renderEngineeringReport() {
     const container = document.getElementById('report-document-body');
@@ -904,77 +926,78 @@ document.addEventListener('DOMContentLoaded', () => {
     const { fluid, material, pumpDef, sched, pipeIdMm, op } = lastPumpCalc;
     const sb = op.system_breakdown;
     const vel = velocityAssessment(op.velocity_ms);
-    const today = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+    const locale = i18n.getLang() === 'en' ? 'en-US' : 'es-AR';
+    const today = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+    const unitHead = i18n.getLang() === 'en' ? 'm' : 'm.c.l.';
 
-    // Evaluación honesta del estado global
-    let overallStatus = 'CONFORME A VERIFICACIÓN PRELIMINAR';
+    let overallStatus = t('rep_ok');
     let overallCls = 'status-ok';
     if (op.no_operating_point) {
-      overallStatus = 'NO CONFORME — SIN PUNTO DE OPERACIÓN';
+      overallStatus = t('rep_no_op');
       overallCls = 'status-err';
     } else if (op.cavitation_status.level === 'danger') {
-      overallStatus = 'NO CONFORME — RIESGO DE CAVITACIÓN';
+      overallStatus = t('rep_cav');
       overallCls = 'status-err';
     } else if (op.cavitation_status.level === 'warn' || vel.level === 'danger' || vel.level === 'warn' || op.regime_info.level === 'warn') {
-      overallStatus = 'CON OBSERVACIONES (REVISAR VELOCIDAD / MARGEN NPSH / TRANSICIÓN)';
+      overallStatus = t('rep_warn');
       overallCls = 'status-warn';
     }
 
     container.innerHTML = `
       <div class="report-header">
-        <h3>MEMORIA DE CÁLCULO HIDRÁULICO</h3>
-        <div class="report-subtitle">Verificación de línea de bombeo centrífugo y pérdida de carga unidimensional</div>
+        <h3>${t('rep_title')}</h3>
+        <div class="report-subtitle">${t('rep_sub')}</div>
         <div class="report-meta">
-          <div><strong>Software:</strong> piping-engine v2.5.0 (módulo web estático)</div>
-          <div><strong>Fecha de emisión:</strong> ${today}</div>
-          <div><strong>Sistema de unidades:</strong> Sistema Internacional (SI)</div>
-          <div><strong>Estado del cálculo:</strong> <span class="${overallCls}">${overallStatus}</span></div>
-          <div><strong>Bomba seleccionada:</strong> ${pumpDef.name}</div>
-          <div><strong>Frecuencia / velocidad:</strong> ${pumpState.vfdHz.toFixed(1)} Hz (${Math.round(op.speed_rpm)} RPM)</div>
+          <div><strong>${t('rep_sw')}</strong> ${t('rep_sw_val')}</div>
+          <div><strong>${t('rep_date')}</strong> ${today}</div>
+          <div><strong>${t('rep_units')}</strong> ${t('rep_units_val')}</div>
+          <div><strong>${t('rep_status')}</strong> <span class="${overallCls}">${overallStatus}</span></div>
+          <div><strong>${t('rep_pump')}</strong> ${pick(pumpDef, 'name')}</div>
+          <div><strong>${t('rep_freq')}</strong> ${pumpState.vfdHz.toFixed(1)} Hz (${Math.round(op.speed_rpm)} RPM)</div>
         </div>
       </div>
 
       <div class="report-section">
-        <h4>1. Propiedades del fluido</h4>
+        <h4>${t('rep_s1')}</h4>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Propiedad</th>
-                <th>Símbolo</th>
-                <th class="num">Valor</th>
-                <th>Unidad</th>
-                <th>Fuente / base</th>
+                <th>${t('rep_prop')}</th>
+                <th>${t('rep_sym')}</th>
+                <th class="num">${t('th_val')}</th>
+                <th>${t('rep_unit')}</th>
+                <th>${t('rep_src')}</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Fluido</td>
+                <td>${t('side_fluid')}</td>
                 <td>—</td>
-                <td class="num">${fluid.name}</td>
+                <td class="num">${pick(fluid, 'name')}</td>
                 <td>—</td>
-                <td>${fluid.source}</td>
+                <td>${pick(fluid, 'source')}</td>
               </tr>
               <tr>
-                <td>Densidad</td>
+                <td>${t('rep_dens')}</td>
                 <td class="eq-inline">ρ</td>
                 <td class="num">${fluid.density.toFixed(1)}</td>
                 <td>kg/m³</td>
-                <td>Temperatura de referencia ${fluid.temp_c} °C</td>
+                <td>${t('rep_tref', { t: fluid.temp_c })}</td>
               </tr>
               <tr>
-                <td>Viscosidad dinámica</td>
+                <td>${t('rep_visc')}</td>
                 <td class="eq-inline">μ</td>
                 <td class="num">${(fluid.viscosity * 1000).toFixed(3)}</td>
                 <td>mPa·s (cP)</td>
-                <td>Régimen estacionario newtoniano</td>
+                <td>${t('rep_newt')}</td>
               </tr>
               <tr>
-                <td>Presión de vapor absoluta</td>
+                <td>${t('rep_pv')}</td>
                 <td class="eq-inline">P<sub>v</sub></td>
                 <td class="num">${(fluid.vapor_pressure / 1000).toFixed(2)}</td>
                 <td>kPa abs</td>
-                <td>Saturación a ${fluid.temp_c} °C</td>
+                <td>${t('rep_sat', { t: fluid.temp_c })}</td>
               </tr>
             </tbody>
           </table>
@@ -982,47 +1005,51 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
 
       <div class="report-section">
-        <h4>2. Geometría de cañerías y condiciones de contorno</h4>
+        <h4>${t('rep_s2')}</h4>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Tramo</th>
-                <th>NPS / Cédula</th>
+                <th>${t('rep_seg')}</th>
+                <th>${t('rep_nps_sch')}</th>
                 <th class="num">D<sub>int</sub> (mm)</th>
-                <th class="num">Longitud (m)</th>
-                <th>Material / ε (mm)</th>
+                <th class="num">${t('rep_len')}</th>
+                <th>${t('rep_mat_eps')}</th>
                 <th class="num">ΣK</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Succión</td>
+                <td>${t('rep_suct')}</td>
                 <td>${pumpState.pipeNps} ${scheduleLabel(pumpState.pipeSch)} (OD ${sched.od_mm} mm)</td>
                 <td class="num">${pipeIdMm.toFixed(2)}</td>
                 <td class="num">${pumpState.lengthSuct.toFixed(1)}</td>
-                <td>${material.name} (ε = ${pumpState.roughnessMm} mm)</td>
+                <td>${pick(material, 'name')} (ε = ${pumpState.roughnessMm} mm)</td>
                 <td class="num">${pumpState.kSuct.toFixed(2)}</td>
               </tr>
               <tr>
-                <td>Impulsión</td>
+                <td>${t('rep_disc')}</td>
                 <td>${pumpState.pipeNps} ${scheduleLabel(pumpState.pipeSch)} (OD ${sched.od_mm} mm)</td>
                 <td class="num">${pipeIdMm.toFixed(2)}</td>
                 <td class="num">${pumpState.lengthDisc.toFixed(1)}</td>
-                <td>${material.name} (ε = ${pumpState.roughnessMm} mm)</td>
+                <td>${pick(material, 'name')} (ε = ${pumpState.roughnessMm} mm)</td>
                 <td class="num">${pumpState.kDisc.toFixed(2)}</td>
               </tr>
             </tbody>
           </table>
         </div>
         <p style="margin: 0.4rem 0 0 0; font-size: 0.9rem;">
-          Desnivel geométrico Δz = ${pumpState.staticHead.toFixed(2)} m · Nivel en succión z<sub>suct</sub> = ${pumpState.suctionLevel.toFixed(2)} m ·
-          P<sub>T1</sub> = ${pumpState.pressureSuctBar.toFixed(3)} bar abs · P<sub>T2</sub> = ${pumpState.pressureDiscBar.toFixed(3)} bar abs.
+          ${t('rep_bc', {
+            dz: pumpState.staticHead.toFixed(2),
+            zs: pumpState.suctionLevel.toFixed(2),
+            p1: pumpState.pressureSuctBar.toFixed(3),
+            p2: pumpState.pressureDiscBar.toFixed(3)
+          })}
         </p>
       </div>
 
       <div class="report-section">
-        <h4>3. Ecuaciones aplicadas</h4>
+        <h4>${t('rep_s3')}</h4>
         <div class="eq-block">
           Re = <span class="eq-frac"><span class="eq-num">ρ · v · D<sub>int</sub></span><span class="eq-den">μ</span></span>
           &nbsp;&nbsp;|&nbsp;&nbsp;
@@ -1030,64 +1057,64 @@ document.addEventListener('DOMContentLoaded', () => {
           &nbsp;&nbsp;|&nbsp;&nbsp;
           h<sub>m</sub> = (ΣK) · <span class="eq-frac"><span class="eq-num">v<sup>2</sup></span><span class="eq-den">2g</span></span>
           &nbsp;&nbsp;|&nbsp;&nbsp;
-          P<sub>eje</sub> = <span class="eq-frac"><span class="eq-num">ρ · g · Q · H</span><span class="eq-den">η</span></span>
+          P<sub>shaft</sub> = <span class="eq-frac"><span class="eq-num">ρ · g · Q · H</span><span class="eq-den">η</span></span>
         </div>
       </div>
 
       <div class="report-section">
-        <h4>4. Resultados en el punto de operación</h4>
+        <h4>${t('rep_s4')}</h4>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Variable</th>
-                <th class="num">Resultado</th>
-                <th>Unidad</th>
-                <th>Verificación / nota</th>
+                <th>${t('rep_var')}</th>
+                <th class="num">${t('rep_res')}</th>
+                <th>${t('rep_unit')}</th>
+                <th>${t('rep_note')}</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Caudal operativo Q<sub>OP</sub></td>
+                <td>${t('rep_qop')}</td>
                 <td class="num"><strong>${op.flow_m3h.toFixed(2)}</strong></td>
                 <td>m³/h (${op.flow_lps.toFixed(2)} L/s)</td>
-                <td>${op.no_operating_point ? 'Bomba sin capacidad para vencer carga estática' : `Intersección H_bomba = H_sistema (${op.solver_iterations} iter. bisección)`}</td>
+                <td>${op.no_operating_point ? t('rep_qop_noop') : t('rep_qop_ok', { it: op.solver_iterations })}</td>
               </tr>
               <tr>
-                <td>Altura manométrica H<sub>OP</sub></td>
+                <td>${t('rep_hop')}</td>
                 <td class="num"><strong>${op.head_m.toFixed(2)}</strong></td>
-                <td>m.c.l. (${op.pressure_bar.toFixed(3)} bar)</td>
-                <td>Estática total: ${sb.h_static_m.toFixed(2)} m · Fricción + accesorios: ${sb.h_friction_m.toFixed(2)} m</td>
+                <td>${unitHead} (${op.pressure_bar.toFixed(3)} bar)</td>
+                <td>${t('rep_hop_note', { hs: sb.h_static_m.toFixed(2), hf: sb.h_friction_m.toFixed(2) })}</td>
               </tr>
               <tr>
-                <td>Velocidad media v</td>
+                <td>${t('op_v')}</td>
                 <td class="num">${op.velocity_ms.toFixed(3)}</td>
                 <td>m/s</td>
                 <td>${vel.text}</td>
               </tr>
               <tr>
-                <td>Número de Reynolds Re</td>
+                <td>${t('sp_re')}</td>
                 <td class="num">${formatInt(op.reynolds)}</td>
-                <td>adimensional</td>
-                <td>Régimen: ${op.regime_info.regime}</td>
+                <td>${t('rep_dimless')}</td>
+                <td>${t('rep_reg_note', { r: op.regime_info.regime })}</td>
               </tr>
               <tr>
-                <td>Factor de fricción Darcy f</td>
+                <td>${t('op_f')}</td>
                 <td class="num">${op.friction_factor.toFixed(5)}</td>
-                <td>adimensional</td>
+                <td>${t('rep_dimless')}</td>
                 <td>${op.friction_method}</td>
               </tr>
               <tr>
-                <td>Rendimiento hidráulico η</td>
+                <td>${t('rep_eta')}</td>
                 <td class="num">${(op.efficiency * 100).toFixed(1)}</td>
                 <td>%</td>
-                <td>Evaluado sobre curva ilustrativa (BEP nominal ≈ ${(pumpDef.bep_eta * 100).toFixed(1)} % a ${pumpDef.bep_flow_m3h} m³/h)</td>
+                <td>${t('rep_eta_note', { bep_eta: (pumpDef.bep_eta * 100).toFixed(1), bep_q: pumpDef.bep_flow_m3h })}</td>
               </tr>
               <tr>
-                <td>Potencia hidráulica / al eje</td>
+                <td>${t('op_pow')}</td>
                 <td class="num">${op.hydraulic_power_kw.toFixed(2)} / <strong>${op.shaft_power_kw.toFixed(2)}</strong></td>
                 <td>kW (${op.shaft_power_hp.toFixed(2)} HP)</td>
-                <td>Potencia mecánica en eje (no incluye rendimiento del motor eléctrico)</td>
+                <td>${t('rep_pow_note')}</td>
               </tr>
             </tbody>
           </table>
@@ -1095,16 +1122,16 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
 
       <div class="report-section">
-        <h4>5. Verificación de cavitación (NPSH)</h4>
+        <h4>${t('rep_s5')}</h4>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th class="num">NPSH<sub>a</sub> (m.c.l.)</th>
-                <th class="num">NPSH<sub>r</sub> (m.c.l.)</th>
-                <th class="num">Margen ΔNPSH (m.c.l.)</th>
-                <th class="num">Relación NPSH<sub>a</sub>/NPSH<sub>r</sub></th>
-                <th>Dictamen</th>
+                <th class="num">NPSH<sub>a</sub> (${unitHead})</th>
+                <th class="num">NPSH<sub>r</sub> (${unitHead})</th>
+                <th class="num">${t('rep_m_npsh')}</th>
+                <th class="num">${t('rep_r_npsh')}</th>
+                <th>${t('rep_verdict_th')}</th>
               </tr>
             </thead>
             <tbody>
@@ -1122,8 +1149,7 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
 
       <div class="report-disclaimer">
-        Alcance: las curvas de bomba precargadas son ilustrativas y las propiedades corresponden a tablas de referencia a temperatura fija.
-        Esta memoria preliminar requiere revisión por ingeniería y verificación contra hojas de datos certificadas de fabricantes y normativa vigente.
+        ${t('rep_disc_txt')}
       </div>
     `;
   }
@@ -1132,7 +1158,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // ENLACE DE EVENTOS DE FORMULARIOS
   // =========================================================================
   function bindEvents() {
-    // Módulo 1: Bomba
     document.getElementById('select-preset')?.addEventListener('change', (e) => {
       loadPreset(e.target.value);
     });
@@ -1211,7 +1236,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Módulo 2: Tubería individual (estado separado)
     document.getElementById('single-select-fluid')?.addEventListener('change', (e) => {
       singleState.fluidId = e.target.value;
       calculateSinglePipe();
@@ -1253,7 +1277,6 @@ document.addEventListener('DOMContentLoaded', () => {
     bindSingleNum('single-input-k', 'kMinor', 0);
     bindSingleNum('single-input-dz', 'elevationM');
 
-    // Módulo 4: Válvula de control
     document.getElementById('cv-select-fluid')?.addEventListener('change', (e) => {
       valveState.fluidId = e.target.value;
       calculateControlValve();
@@ -1298,13 +1321,21 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Módulo 5: Imprimir memoria
     document.getElementById('btn-print-report')?.addEventListener('click', () => {
       window.print();
+    });
+
+    window.addEventListener('piping:langchange', () => {
+      initDropdowns();
+      syncPumpInputs();
+      recalculatePumpSystem();
+      calculateSinglePipe();
+      calculateControlValve();
     });
   }
 
   // Inicialización
+  i18n.applyDom();
   initDropdowns();
   bindEvents();
   loadPreset(pumpState.presetId);

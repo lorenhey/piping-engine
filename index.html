@@ -1,26 +1,32 @@
 <!DOCTYPE html>
-<html lang="es" data-theme-pref="system" data-resolved-theme="light">
+<html lang="es" data-theme-pref="system" data-resolved-theme="light" data-lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>piping-engine — Cálculo hidráulico de cañerías y bombeo</title>
-  <meta name="description" content="Herramienta de cálculo hidráulico unidimensional: Darcy-Weisbach, Colebrook-White (Newton-Raphson), punto de operación bomba-sistema con VFD, NPSH y válvulas de control.">
+  <meta name="description" content="Herramienta de cálculo hidráulico unidimensional: Darcy-Weisbach, Colebrook-White (Newton-Raphson), punto de operación bomba-sistema con VFD, NPSH y válvulas de control. / One-dimensional hydraulic calculation tool: Darcy-Weisbach, Colebrook-White (Newton-Raphson), pump-system operating point with VFD, NPSH, and control valves.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cpath d='M4 16h8v8h8v-8h8' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
 
   <script>
     (function () {
       var pref = 'system';
+      var lang = 'es';
       try {
         var saved = localStorage.getItem('piping-engine-theme');
         if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
+        var savedLang = localStorage.getItem('piping-engine-lang');
+        if (savedLang === 'es' || savedLang === 'en') lang = savedLang;
       } catch (e) {}
       var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.setAttribute('data-theme-pref', pref);
       document.documentElement.setAttribute('data-resolved-theme', dark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-lang', lang);
+      document.documentElement.lang = lang;
     })();
   </script>
 
   <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/i18n.js"></script>
   <script defer src="js/fluid-data.js"></script>
   <script defer src="js/hydraulic-engine.js"></script>
   <script defer src="js/chart-renderer.js"></script>
@@ -34,40 +40,44 @@
       <div class="site-identity">
         <h1 class="site-title">piping-engine</h1>
         <span class="site-version">v2.5.0</span>
-        <p class="site-tagline">Cálculo hidráulico unidimensional de cañerías, bombas centrífugas y cavitación (SI)</p>
+        <p class="site-tagline" data-i18n="tagline">Cálculo hidráulico unidimensional de cañerías, bombas centrífugas y cavitación (SI)</p>
       </div>
 
       <div class="header-controls">
-        <a class="repo-link" href="https://github.com/lorenhey/piping-engine" target="_blank" rel="noopener noreferrer">Repositorio GitHub</a>
-        <div class="theme-switcher" role="group" aria-label="Tema de color">
-          <button type="button" class="theme-btn" data-theme-btn="system" aria-pressed="true">Sistema</button>
-          <button type="button" class="theme-btn" data-theme-btn="dark" aria-pressed="false">Oscuro</button>
-          <button type="button" class="theme-btn" data-theme-btn="light" aria-pressed="false">Claro</button>
+        <a class="repo-link" href="https://github.com/lorenhey/piping-engine" target="_blank" rel="noopener noreferrer" data-i18n="repo_link">Repositorio GitHub</a>
+        <div class="theme-switcher lang-switcher" role="group" aria-label="Idioma / Language">
+          <button type="button" class="theme-btn" data-lang-btn="es" aria-pressed="true">ES</button>
+          <button type="button" class="theme-btn" data-lang-btn="en" aria-pressed="false">EN</button>
+        </div>
+        <div class="theme-switcher" role="group" aria-label="Tema de color / Color theme">
+          <button type="button" class="theme-btn" data-theme-btn="system" aria-pressed="true" data-i18n="theme_system">Sistema</button>
+          <button type="button" class="theme-btn" data-theme-btn="dark" aria-pressed="false" data-i18n="theme_dark">Oscuro</button>
+          <button type="button" class="theme-btn" data-theme-btn="light" aria-pressed="false" data-i18n="theme_light">Claro</button>
         </div>
       </div>
     </div>
   </header>
 
   <div class="workspace-shell">
-    <nav class="side-nav" aria-label="Secciones de cálculo">
+    <nav class="side-nav" aria-label="Secciones de cálculo / Calculation sections">
       <div>
-        <h2 class="side-nav-heading">Módulos y referencia</h2>
+        <h2 class="side-nav-heading" data-i18n="nav_heading">Módulos y referencia</h2>
         <ul class="nav-list">
-          <li><button type="button" class="nav-item-btn active" data-tab="pump-system"><span class="nav-num">1.</span>Bomba y curva de sistema</button></li>
-          <li><button type="button" class="nav-item-btn" data-tab="pipe-sizing"><span class="nav-num">2.</span>Pérdida en tubería</button></li>
-          <li><button type="button" class="nav-item-btn" data-tab="npsh-cavitation"><span class="nav-num">3.</span>Cavitación y NPSH</button></li>
-          <li><button type="button" class="nav-item-btn" data-tab="control-valve"><span class="nav-num">4.</span>Válvula de control (Cv)</button></li>
-          <li><button type="button" class="nav-item-btn" data-tab="engineering-report"><span class="nav-num">5.</span>Memoria de cálculo</button></li>
-          <li><button type="button" class="nav-item-btn" data-tab="treatise"><span class="nav-num">6.</span>Fundamento teórico</button></li>
-          <li><button type="button" class="nav-item-btn" data-tab="cli"><span class="nav-num">7.</span>CLI y paquete Python</button></li>
+          <li><button type="button" class="nav-item-btn active" data-tab="pump-system"><span class="nav-num">1.</span><span data-i18n="nav_pump">Bomba y curva de sistema</span></button></li>
+          <li><button type="button" class="nav-item-btn" data-tab="pipe-sizing"><span class="nav-num">2.</span><span data-i18n="nav_pipe">Pérdida en tubería</span></button></li>
+          <li><button type="button" class="nav-item-btn" data-tab="npsh-cavitation"><span class="nav-num">3.</span><span data-i18n="nav_npsh">Cavitación y NPSH</span></button></li>
+          <li><button type="button" class="nav-item-btn" data-tab="control-valve"><span class="nav-num">4.</span><span data-i18n="nav_valve">Válvula de control (Cv)</span></button></li>
+          <li><button type="button" class="nav-item-btn" data-tab="engineering-report"><span class="nav-num">5.</span><span data-i18n="nav_report">Memoria de cálculo</span></button></li>
+          <li><button type="button" class="nav-item-btn" data-tab="treatise"><span class="nav-num">6.</span><span data-i18n="nav_treatise">Fundamento teórico</span></button></li>
+          <li><button type="button" class="nav-item-btn" data-tab="cli"><span class="nav-num">7.</span><span data-i18n="nav_cli">CLI y paquete Python</span></button></li>
         </ul>
       </div>
 
-      <div class="side-summary" aria-label="Resumen del sistema de bombeo activo">
-        <h3 class="side-summary-title">Sistema de bombeo activo</h3>
+      <div class="side-summary" aria-label="Resumen del sistema de bombeo activo / Active pumping system summary">
+        <h3 class="side-summary-title" data-i18n="side_title">Sistema de bombeo activo</h3>
         <dl>
-          <dt>Fluido</dt><dd id="side-fluid">—</dd>
-          <dt>Cañería</dt><dd id="side-pipe">—</dd>
+          <dt data-i18n="side_fluid">Fluido</dt><dd id="side-fluid">—</dd>
+          <dt data-i18n="side_pipe">Cañería</dt><dd id="side-pipe">—</dd>
           <dt>D<sub>int</sub></dt><dd id="side-id">—</dd>
           <dt>VFD</dt><dd id="side-hz">—</dd>
           <dt>Q<sub>OP</sub></dt><dd id="side-q">—</dd>
@@ -76,62 +86,62 @@
       </div>
 
       <div class="side-license-note">
-        Dominio público — <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal</a>.
+        <span data-i18n="side_license_prefix">Dominio público —</span> <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal</a>.
       </div>
     </nav>
 
     <main class="content-area">
 
       <!-- ==================================================================
-           1. BOMBA Y CURVA DE SISTEMA
+           1. BOMBA Y CURVA DE SISTEMA / PUMP AND SYSTEM CURVE
            ================================================================== -->
       <section class="tab-panel active" id="tab-pump-system">
         <div class="section-header">
-          <h2>1. Punto de operación: bomba centrífuga y curva del sistema</h2>
-          <p class="section-lead">Intersección de <em>H</em><sub>bomba</sub>(<em>Q</em>) escalada por leyes de afinidad (VFD) con la curva resistente Darcy-Weisbach / Colebrook-White.</p>
+          <h2 data-i18n="t1_h2">1. Punto de operación: bomba centrífuga y curva del sistema</h2>
+          <p class="section-lead" data-i18n-html="t1_lead">Intersección de <em>H</em><sub>bomba</sub>(<em>Q</em>) escalada por leyes de afinidad (VFD) con la curva resistente Darcy-Weisbach / Colebrook-White.</p>
         </div>
 
         <div class="forms-two-col">
           <fieldset class="eng-fieldset">
-            <legend>Escenario, fluido y bomba</legend>
+            <legend data-i18n="t1_leg1">Escenario, fluido y bomba</legend>
 
             <div class="field">
-              <label for="select-preset">Escenario precargado</label>
+              <label for="select-preset" data-i18n="t1_preset">Escenario precargado</label>
               <select id="select-preset"></select>
               <div class="field-hint" id="preset-hint"></div>
             </div>
 
             <div class="field">
-              <label for="select-fluid">Fluido de proceso (propiedades de referencia)</label>
+              <label for="select-fluid" data-i18n="t1_fluid">Fluido de proceso (propiedades de referencia)</label>
               <select id="select-fluid"></select>
               <div class="field-hint" id="fluid-props-hint"></div>
             </div>
 
             <div class="field">
-              <label for="select-pump">Bomba centrífuga (curva ilustrativa)</label>
+              <label for="select-pump" data-i18n="t1_pump">Bomba centrífuga (curva ilustrativa)</label>
               <select id="select-pump"></select>
             </div>
 
             <div class="field">
-              <label for="slider-vfd-hz">Frecuencia de variador VFD (Hz)</label>
+              <label for="slider-vfd-hz" data-i18n="t1_vfd">Frecuencia de variador VFD (Hz)</label>
               <div class="inline-range-row">
                 <input type="range" id="slider-vfd-hz" min="30.0" max="60.0" step="0.5" value="50.0">
-                <input type="number" id="input-vfd-hz" min="30.0" max="60.0" step="0.5" value="50.0" aria-label="Frecuencia VFD en Hz">
+                <input type="number" id="input-vfd-hz" min="30.0" max="60.0" step="0.5" value="50.0" aria-label="Frecuencia VFD / VFD frequency (Hz)">
               </div>
               <div class="field-hint" id="vfd-rpm-hint"></div>
             </div>
           </fieldset>
 
           <fieldset class="eng-fieldset">
-            <legend>Geometría de cañería y condiciones de contorno</legend>
+            <legend data-i18n="t1_leg2">Geometría de cañería y condiciones de contorno</legend>
 
             <div class="field-row">
               <div class="field">
-                <label for="select-nps">Diámetro nominal (NPS)</label>
+                <label for="select-nps" data-i18n="t1_nps">Diámetro nominal (NPS)</label>
                 <select id="select-nps"></select>
               </div>
               <div class="field">
-                <label for="select-sch">Cédula (Schedule)</label>
+                <label for="select-sch" data-i18n="t1_sch">Cédula (Schedule)</label>
                 <select id="select-sch">
                   <option value="sch40_id_mm" selected>Schedule 40</option>
                   <option value="sch80_id_mm">Schedule 80</option>
@@ -142,55 +152,55 @@
 
             <div class="field-row">
               <div class="field">
-                <label for="select-material">Material (sugerencia de ε)</label>
+                <label for="select-material" data-i18n="t1_mat">Material (sugerencia de ε)</label>
                 <select id="select-material"></select>
               </div>
               <div class="field">
-                <label for="input-roughness">Rugosidad absoluta ε (mm)</label>
+                <label for="input-roughness" data-i18n="t1_rough">Rugosidad absoluta ε (mm)</label>
                 <input type="number" id="input-roughness" min="0" step="0.001" value="0.045">
               </div>
             </div>
 
             <div class="field-row">
               <div class="field">
-                <label for="input-suct-length">Largo succión (m)</label>
+                <label for="input-suct-length" data-i18n="t1_lsuct">Largo succión (m)</label>
                 <input type="number" id="input-suct-length" min="0" step="0.5" value="4.0">
               </div>
               <div class="field">
-                <label for="input-suct-k">Accesorios succión (ΣK)</label>
+                <label for="input-suct-k" data-i18n="t1_ksuct">Accesorios succión (ΣK)</label>
                 <input type="number" id="input-suct-k" min="0" step="0.1" value="3.25">
               </div>
             </div>
 
             <div class="field-row">
               <div class="field">
-                <label for="input-disc-length">Largo impulsión (m)</label>
+                <label for="input-disc-length" data-i18n="t1_ldisc">Largo impulsión (m)</label>
                 <input type="number" id="input-disc-length" min="0" step="1.0" value="80.0">
               </div>
               <div class="field">
-                <label for="input-disc-k">Accesorios impulsión (ΣK)</label>
+                <label for="input-disc-k" data-i18n="t1_kdisc">Accesorios impulsión (ΣK)</label>
                 <input type="number" id="input-disc-k" min="0" step="0.1" value="5.85">
               </div>
             </div>
 
             <div class="field-row">
               <div class="field">
-                <label for="input-static-head">Desnivel estático Δz (m)</label>
+                <label for="input-static-head" data-i18n="t1_dz">Desnivel estático Δz (m)</label>
                 <input type="number" id="input-static-head" step="0.5" value="15.0">
               </div>
               <div class="field">
-                <label for="input-suct-level">Nivel en succión z<sub>suct</sub> (m)</label>
+                <label for="input-suct-level" data-i18n-html="t1_zsuct">Nivel en succión z<sub>suct</sub> (m)</label>
                 <input type="number" id="input-suct-level" step="0.1" value="1.5">
               </div>
             </div>
 
             <div class="field-row">
               <div class="field">
-                <label for="input-p-suct">P tanque succión (bar abs)</label>
+                <label for="input-p-suct" data-i18n="t1_psuct">P tanque succión (bar abs)</label>
                 <input type="number" id="input-p-suct" min="0.05" step="0.01" value="1.013">
               </div>
               <div class="field">
-                <label for="input-p-disc">P tanque destino (bar abs)</label>
+                <label for="input-p-disc" data-i18n="t1_pdisc">P tanque destino (bar abs)</label>
                 <input type="number" id="input-p-disc" min="0.05" step="0.01" value="1.013">
               </div>
             </div>
@@ -200,64 +210,64 @@
         <div id="pump-operating-summary"></div>
 
         <details class="calc-trace" id="pump-calc-trace">
-          <summary>Desglose paso a paso del balance hidráulico (entradas, fricción, pérdidas y energía)</summary>
+          <summary data-i18n="t1_trace_summary">Desglose paso a paso del balance hidráulico (entradas, fricción, pérdidas y energía)</summary>
           <div id="pump-calc-trace-body"></div>
         </details>
 
         <figure class="figure-block">
           <div class="figure-bar">
-            <span class="figure-title">Curvas características H-Q, resistencia del sistema, rendimiento y NPSHr</span>
+            <span class="figure-title" data-i18n="t1_fig1_title">Curvas características H-Q, resistencia del sistema, rendimiento y NPSHr</span>
             <div class="figure-legend">
-              <span class="leg-item"><span class="leg-line pump"></span>H<sub>bomba</sub>(Q)</span>
-              <span class="leg-item"><span class="leg-line sys"></span>H<sub>sistema</sub>(Q)</span>
-              <span class="leg-item"><span class="leg-line eta"></span>η(Q) [eje der.]</span>
+              <span class="leg-item"><span class="leg-line pump"></span><span data-i18n-html="t1_fig1_leg_pump">H<sub>bomba</sub>(Q)</span></span>
+              <span class="leg-item"><span class="leg-line sys"></span><span data-i18n-html="t1_fig1_leg_sys">H<sub>sistema</sub>(Q)</span></span>
+              <span class="leg-item"><span class="leg-line eta"></span><span data-i18n="t1_fig1_leg_eta">η(Q) [eje der.]</span></span>
               <span class="leg-item"><span class="leg-line npshr"></span>NPSHr(Q)</span>
             </div>
           </div>
           <div class="canvas-frame">
             <canvas id="pump-chart-canvas"></canvas>
           </div>
-          <figcaption class="figure-caption">Pase el cursor sobre el área de trazado para leer H<sub>bomba</sub>, H<sub>sistema</sub>, η y NPSHr en cualquier caudal Q.</figcaption>
+          <figcaption class="figure-caption" data-i18n-html="t1_fig1_caption">Pase el cursor sobre el área de trazado para leer H<sub>bomba</sub>, H<sub>sistema</sub>, η y NPSHr en cualquier caudal Q.</figcaption>
         </figure>
 
         <figure class="figure-block">
           <div class="figure-bar">
-            <span class="figure-title">Esquema unifilar de elevación y línea piezométrica (HGL)</span>
+            <span class="figure-title" data-i18n="t1_fig2_title">Esquema unifilar de elevación y línea piezométrica (HGL)</span>
             <div class="figure-legend">
-              <span class="leg-item"><span class="leg-line sys"></span>Cañería</span>
-              <span class="leg-item"><span class="leg-line hgl"></span>Línea piezométrica (esquemática)</span>
+              <span class="leg-item"><span class="leg-line sys"></span><span data-i18n="t1_fig2_leg_pipe">Cañería</span></span>
+              <span class="leg-item"><span class="leg-line hgl"></span><span data-i18n="t1_fig2_leg_hgl">Línea piezométrica (esquemática)</span></span>
             </div>
           </div>
           <div class="canvas-frame">
             <canvas id="piping-diagram-canvas"></canvas>
           </div>
-          <figcaption class="figure-caption">Representación esquemática de cotas y presiones absolutas en T-1 y T-2 respecto del eje de la bomba P-101 (z = 0.0 m).</figcaption>
+          <figcaption class="figure-caption" data-i18n="t1_fig2_caption">Representación esquemática de cotas y presiones absolutas en T-1 y T-2 respecto del eje de la bomba P-101 (z = 0.0 m).</figcaption>
         </figure>
       </section>
 
       <!-- ==================================================================
-           2. PÉRDIDA EN TUBERÍA INDIVIDUAL
+           2. PÉRDIDA EN TUBERÍA INDIVIDUAL / SINGLE PIPE LOSS
            ================================================================== -->
       <section class="tab-panel" id="tab-pipe-sizing">
         <div class="section-header">
-          <h2>2. Pérdida de carga en tubería individual (Darcy-Weisbach)</h2>
-          <p class="section-lead">Cálculo independiente de un tramo recto con accesorios y desnivel geométrico, más comparación con diámetros nominales vecinos.</p>
+          <h2 data-i18n="t2_h2">2. Pérdida de carga en tubería individual (Darcy-Weisbach)</h2>
+          <p class="section-lead" data-i18n="t2_lead">Cálculo independiente de un tramo recto con accesorios y desnivel geométrico, más comparación con diámetros nominales vecinos.</p>
         </div>
 
         <fieldset class="eng-fieldset">
-          <legend>Datos del tramo</legend>
+          <legend data-i18n="t2_leg">Datos del tramo</legend>
 
           <div class="field-row-3">
             <div class="field">
-              <label for="single-select-fluid">Fluido</label>
+              <label for="single-select-fluid" data-i18n="t2_fluid">Fluido</label>
               <select id="single-select-fluid"></select>
             </div>
             <div class="field">
-              <label for="single-select-nps">Diámetro nominal (NPS)</label>
+              <label for="single-select-nps" data-i18n="t1_nps">Diámetro nominal (NPS)</label>
               <select id="single-select-nps"></select>
             </div>
             <div class="field">
-              <label for="single-select-sch">Cédula (Schedule)</label>
+              <label for="single-select-sch" data-i18n="t1_sch">Cédula (Schedule)</label>
               <select id="single-select-sch">
                 <option value="sch40_id_mm" selected>Schedule 40</option>
                 <option value="sch80_id_mm">Schedule 80</option>
@@ -267,30 +277,30 @@
 
           <div class="field-row-3">
             <div class="field">
-              <label for="single-select-mat">Material (sugerencia de ε)</label>
+              <label for="single-select-mat" data-i18n="t1_mat">Material (sugerencia de ε)</label>
               <select id="single-select-mat"></select>
             </div>
             <div class="field">
-              <label for="single-input-roughness">Rugosidad absoluta ε (mm)</label>
+              <label for="single-input-roughness" data-i18n="t1_rough">Rugosidad absoluta ε (mm)</label>
               <input type="number" id="single-input-roughness" min="0" step="0.001" value="0.045">
             </div>
             <div class="field">
-              <label for="single-input-flow">Caudal volumétrico Q (m³/h)</label>
+              <label for="single-input-flow" data-i18n="t2_flow">Caudal volumétrico Q (m³/h)</label>
               <input type="number" id="single-input-flow" min="0" step="0.5" value="25.0">
             </div>
           </div>
 
           <div class="field-row-3">
             <div class="field">
-              <label for="single-input-length">Longitud recta L (m)</label>
+              <label for="single-input-length" data-i18n="t2_len">Longitud recta L (m)</label>
               <input type="number" id="single-input-length" min="0" step="1.0" value="50.0">
             </div>
             <div class="field">
-              <label for="single-input-k">Accesorios localizados (ΣK)</label>
+              <label for="single-input-k" data-i18n="t2_k">Accesorios localizados (ΣK)</label>
               <input type="number" id="single-input-k" min="0" step="0.1" value="3.5">
             </div>
             <div class="field">
-              <label for="single-input-dz">Desnivel Δz = z<sub>2</sub> − z<sub>1</sub> (m)</label>
+              <label for="single-input-dz" data-i18n-html="t2_dz">Desnivel Δz = z<sub>2</sub> − z<sub>1</sub> (m)</label>
               <input type="number" id="single-input-dz" step="0.5" value="0.0">
             </div>
           </div>
@@ -300,58 +310,58 @@
       </section>
 
       <!-- ==================================================================
-           3. CAVITACIÓN Y NPSH
+           3. CAVITACIÓN Y NPSH / CAVITATION & NPSH
            ================================================================== -->
       <section class="tab-panel" id="tab-npsh-cavitation">
         <div class="section-header">
-          <h2>3. Verificación de cavitación y margen NPSH</h2>
-          <p class="section-lead">Balance en la brida de aspiración de la bomba configurada en el módulo 1, usando presiones absolutas y tensión de vapor del fluido.</p>
+          <h2 data-i18n="t3_h2">3. Verificación de cavitación y margen NPSH</h2>
+          <p class="section-lead" data-i18n="t3_lead">Balance en la brida de aspiración de la bomba configurada en el módulo 1, usando presiones absolutas y tensión de vapor del fluido.</p>
         </div>
 
         <div id="cavitation-details-container"></div>
       </section>
 
       <!-- ==================================================================
-           4. VÁLVULA DE CONTROL (Cv / Kv)
+           4. VÁLVULA DE CONTROL (Cv / Kv) / CONTROL VALVE
            ================================================================== -->
       <section class="tab-panel" id="tab-control-valve">
         <div class="section-header">
-          <h2>4. Caída de presión en válvula de control (C<sub>v</sub> / K<sub>v</sub>)</h2>
-          <p class="section-lead">Cálculo para flujo líquido incompresible sin flasheo ni cavitación: <em>K<sub>v</sub></em> = 0.865 · <em>C<sub>v</sub></em> y <em>ΔP</em> = <em>SG</em> · (<em>Q</em> / <em>K<sub>v</sub></em>)².</p>
+          <h2 data-i18n-html="t4_h2">4. Caída de presión en válvula de control (C<sub>v</sub> / K<sub>v</sub>)</h2>
+          <p class="section-lead" data-i18n-html="t4_lead">Cálculo para flujo líquido incompresible sin flasheo ni cavitación: <em>K<sub>v</sub></em> = 0.865 · <em>C<sub>v</sub></em> y <em>ΔP</em> = <em>SG</em> · (<em>Q</em> / <em>K<sub>v</sub></em>)².</p>
         </div>
 
         <fieldset class="eng-fieldset">
-          <legend>Parámetros de la válvula</legend>
+          <legend data-i18n="t4_leg">Parámetros de la válvula</legend>
 
           <div class="field-row-3">
             <div class="field">
-              <label for="cv-select-fluid">Fluido (define SG = ρ / 1000)</label>
+              <label for="cv-select-fluid" data-i18n="t4_fluid">Fluido (define SG = ρ / 1000)</label>
               <select id="cv-select-fluid"></select>
             </div>
             <div class="field">
-              <label for="cv-input-flow">Caudal Q (m³/h)</label>
+              <label for="cv-input-flow" data-i18n="t4_flow">Caudal Q (m³/h)</label>
               <input type="number" id="cv-input-flow" min="0" step="0.5" value="18.0">
             </div>
             <div class="field">
-              <label for="cv-input-rated">C<sub>v</sub> nominal (100 % abierta)</label>
+              <label for="cv-input-rated" data-i18n-html="t4_cv">C<sub>v</sub> nominal (100 % abierta)</label>
               <input type="number" id="cv-input-rated" min="0.1" step="1.0" value="45.0">
             </div>
           </div>
 
           <div class="field-row">
             <div class="field">
-              <label for="cv-select-char">Característica inherente de apertura</label>
+              <label for="cv-select-char" data-i18n="t4_char">Característica inherente de apertura</label>
               <select id="cv-select-char">
-                <option value="equal_percentage" selected>Isoporcentual (rango R = 50)</option>
-                <option value="linear">Lineal</option>
-                <option value="quick_opening">Apertura rápida (√x)</option>
+                <option value="equal_percentage" selected data-i18n="t4_char_eq">Isoporcentual (rango R = 50)</option>
+                <option value="linear" data-i18n="t4_char_lin">Lineal</option>
+                <option value="quick_opening" data-i18n="t4_char_qo">Apertura rápida (√x)</option>
               </select>
             </div>
             <div class="field">
-              <label for="cv-slider-open">Apertura de vástago (%)</label>
+              <label for="cv-slider-open" data-i18n="t4_open">Apertura de vástago (%)</label>
               <div class="inline-range-row">
                 <input type="range" id="cv-slider-open" min="5" max="100" step="1" value="65">
-                <input type="number" id="cv-input-open" min="5" max="100" step="1" value="65" aria-label="Apertura porcentual">
+                <input type="number" id="cv-input-open" min="5" max="100" step="1" value="65" aria-label="Apertura porcentual / Opening percentage">
               </div>
             </div>
           </div>
@@ -361,32 +371,32 @@
       </section>
 
       <!-- ==================================================================
-           5. MEMORIA DE CÁLCULO
+           5. MEMORIA DE CÁLCULO / CALCULATION REPORT
            ================================================================== -->
       <section class="tab-panel" id="tab-engineering-report">
         <div class="section-header no-print">
-          <h2>5. Memoria de cálculo hidráulico</h2>
-          <p class="section-lead">Resumen trazable del sistema de bombeo activo, listo para impresión o exportación a PDF desde el navegador.</p>
+          <h2 data-i18n="t5_h2">5. Memoria de cálculo hidráulico</h2>
+          <p class="section-lead" data-i18n="t5_lead">Resumen trazable del sistema de bombeo activo, listo para impresión o exportación a PDF desde el navegador.</p>
         </div>
 
         <div class="report-toolbar no-print">
-          <span class="field-hint">Los valores se generan a partir de la configuración vigente en el módulo 1.</span>
-          <button type="button" class="eng-btn" id="btn-print-report">Imprimir / Guardar PDF</button>
+          <span class="field-hint" data-i18n="t5_hint">Los valores se generan a partir de la configuración vigente en el módulo 1.</span>
+          <button type="button" class="eng-btn" id="btn-print-report" data-i18n="t5_print">Imprimir / Guardar PDF</button>
         </div>
 
         <div class="report-sheet" id="report-document-body"></div>
       </section>
 
       <!-- ==================================================================
-           6. FUNDAMENTO TEÓRICO
+           6. FUNDAMENTO TEÓRICO / THEORETICAL BASIS
            ================================================================== -->
       <section class="tab-panel" id="tab-treatise">
         <div class="section-header">
-          <h2>6. Fundamento teórico y alcance del modelo</h2>
-          <p class="section-lead">Ecuaciones implementadas en <code>piping-engine</code>, convenciones de signos y límites de aplicabilidad.</p>
+          <h2 data-i18n="t6_h2">6. Fundamento teórico y alcance del modelo</h2>
+          <p class="section-lead" data-i18n-html="t6_lead">Ecuaciones implementadas en <code>piping-engine</code>, convenciones de signos y límites de aplicabilidad.</p>
         </div>
 
-        <article class="prose-column">
+        <article class="prose-column i18n-es">
           <h3>6.1 Balance de energía mecánica (Bernoulli generalizado)</h3>
           <p>
             Para flujo estacionario, incompresible y unidimensional entre dos secciones (1) y (2), la conservación de energía mecánica expresada en metros de columna de líquido (m.c.l.) adopta la forma:
@@ -484,57 +494,157 @@
             <li>No modela golpes de ariete transitorios, flujo bifásico/flasheo ni tensiones mecánicas de cañería.</li>
           </ul>
         </article>
+
+        <article class="prose-column i18n-en">
+          <h3>6.1 Mechanical Energy Balance (Generalized Bernoulli)</h3>
+          <p>
+            For steady, incompressible, one-dimensional flow between two sections (1) and (2), mechanical energy conservation expressed in meters of liquid head adopts the form:
+          </p>
+          <div class="eq-block">
+            <span class="eq-frac"><span class="eq-num">P<sub>1</sub></span><span class="eq-den">ρ · g</span></span>
+            + z<sub>1</sub> +
+            <span class="eq-frac"><span class="eq-num">v<sub>1</sub><sup>2</sup></span><span class="eq-den">2g</span></span>
+            + H<sub>pump</sub>
+            =
+            <span class="eq-frac"><span class="eq-num">P<sub>2</sub></span><span class="eq-den">ρ · g</span></span>
+            + z<sub>2</sub> +
+            <span class="eq-frac"><span class="eq-num">v<sub>2</sub><sup>2</sup></span><span class="eq-den">2g</span></span>
+            + h<sub>L</sub>
+          </div>
+          <p>
+            where <em>P</em> is absolute pressure (Pa), <em>ρ</em> is density (kg/m³), <em>g</em> = 9.80665 m/s², <em>z</em> is elevation relative to the reference datum (m), <em>H</em><sub>pump</sub> is net pump head (m), and <em>h</em><sub>L</sub> = <em>h</em><sub>f</sub> + <em>h</em><sub>m</sub> are irreversible friction and minor losses (m).
+          </p>
+
+          <h3>6.2 Friction Losses (Darcy-Weisbach and Colebrook-White)</h3>
+          <p>
+            Distributed head loss in a straight pipe of length <em>L</em> and actual internal diameter <em>D</em><sub>int</sub> uses the <strong>Darcy</strong> friction factor (<em>f</em><sub>D</sub> = 4 · <em>f</em><sub>Fanning</sub>):
+          </p>
+          <div class="eq-block">
+            h<sub>f</sub> = f ·
+            <span class="eq-frac"><span class="eq-num">L</span><span class="eq-den">D<sub>int</sub></span></span>
+            ·
+            <span class="eq-frac"><span class="eq-num">v<sup>2</sup></span><span class="eq-den">2g</span></span>
+            &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+            h<sub>m</sub> = (ΣK) ·
+            <span class="eq-frac"><span class="eq-num">v<sup>2</sup></span><span class="eq-den">2g</span></span>
+          </div>
+          <p>The hydrodynamic regime is classified by the Reynolds number Re = ρ · |v| · D<sub>int</sub> / μ:</p>
+          <ul>
+            <li><strong>Laminar regime (Re &lt; 2300):</strong> analytical Hagen-Poiseuille solution, f = 64 / Re.</li>
+            <li><strong>Transition zone (2300 ≤ Re ≤ 4000):</strong> intrinsically uncertain regime; the solver interpolates linearly between f(2300) and Colebrook-White at Re = 4000 and flags the transitional condition explicitly.</li>
+            <li><strong>Turbulent regime (Re &gt; 4000):</strong> implicit Colebrook-White equation (1939) solved by Newton-Raphson in x = 1 / √f (tolerance 10<sup>−7</sup>) from the explicit Haaland (1983) seed:</li>
+          </ul>
+          <div class="eq-block">
+            <span class="eq-frac"><span class="eq-num">1</span><span class="eq-den">√f</span></span>
+            = −2.0 · log<sub>10</sub>
+            (
+            <span class="eq-frac"><span class="eq-num">ε / D<sub>int</sub></span><span class="eq-den">3.7</span></span>
+            +
+            <span class="eq-frac"><span class="eq-num">2.51</span><span class="eq-den">Re · √f</span></span>
+            )
+          </div>
+
+          <h3>6.3 System Curve, Centrifugal Pump, and Affinity Laws (VFD)</h3>
+          <p>
+            The flow rate delivered by a centrifugal pump is set by the intersection H<sub>pump</sub>(Q) = H<sub>system</sub>(Q), where:
+          </p>
+          <div class="eq-block">
+            H<sub>system</sub>(Q) = Δz +
+            <span class="eq-frac"><span class="eq-num">P<sub>2,abs</sub> − P<sub>1,abs</sub></span><span class="eq-den">ρ · g</span></span>
+            + h<sub>f,suct</sub>(Q) + h<sub>m,suct</sub>(Q) + h<sub>f,disc</sub>(Q) + h<sub>m,disc</sub>(Q)
+          </div>
+          <p>
+            When rotational speed changes from N<sub>1</sub> to N<sub>2</sub> via a variable-frequency drive, affinity relations scale flow, head, and hydraulic power approximately as:
+          </p>
+          <div class="eq-block">
+            <span class="eq-frac"><span class="eq-num">Q<sub>2</sub></span><span class="eq-den">Q<sub>1</sub></span></span>
+            =
+            <span class="eq-frac"><span class="eq-num">N<sub>2</sub></span><span class="eq-den">N<sub>1</sub></span></span>
+            &nbsp;&nbsp;,&nbsp;&nbsp;
+            <span class="eq-frac"><span class="eq-num">H<sub>2</sub></span><span class="eq-den">H<sub>1</sub></span></span>
+            =
+            (<span class="eq-frac"><span class="eq-num">N<sub>2</sub></span><span class="eq-den">N<sub>1</sub></span></span>)<sup>2</sup>
+            &nbsp;&nbsp;,&nbsp;&nbsp;
+            <span class="eq-frac"><span class="eq-num">P<sub>2</sub></span><span class="eq-den">P<sub>1</sub></span></span>
+            =
+            (<span class="eq-frac"><span class="eq-num">N<sub>2</sub></span><span class="eq-den">N<sub>1</sub></span></span>)<sup>3</sup>
+          </div>
+          <p>
+            In real installations efficiency η may depart from ideal affinity at reduced speeds or when static head accounts for a large fraction of total head.
+          </p>
+
+          <h3>6.4 Cavitation and NPSH</h3>
+          <p>
+            To prevent vaporization at the impeller eye, available net positive suction head (NPSHa) must exceed pump required NPSH (NPSHr) with an adequate margin (typical ANSI/HI guideline: margin ≥ 1.0 m or ratio NPSHa / NPSHr ≥ 1.30):
+          </p>
+          <div class="eq-block">
+            NPSH<sub>a</sub> =
+            <span class="eq-frac"><span class="eq-num">P<sub>suct,abs</sub> − P<sub>v</sub>(T)</span><span class="eq-den">ρ · g</span></span>
+            + z<sub>suct</sub> − (h<sub>f,suct</sub> + h<sub>m,suct</sub>)
+          </div>
+          <p>
+            Sign convention: z<sub>suct</sub> &gt; 0 denotes flooded suction (liquid surface above pump centerline) and z<sub>suct</sub> &lt; 0 denotes suction lift (pump above free surface).
+          </p>
+
+          <h3>6.5 Scope and Limitations</h3>
+          <ul>
+            <li>The web calculator solves steady, single-phase, incompressible flow with constant properties at the selected temperature.</li>
+            <li>For looped or branched networks, isothermal compressible gases, and state-dependent thermophysical properties via CoolProp, use the Python package <code>piping-engine</code>.</li>
+            <li>Transient water hammer, two-phase/flashing flow, and piping stress analysis are outside the scope of this model.</li>
+          </ul>
+        </article>
       </section>
 
       <!-- ==================================================================
-           7. CLI Y PAQUETE PYTHON
+           7. CLI Y PAQUETE PYTHON / CLI & PYTHON PACKAGE
            ================================================================== -->
       <section class="tab-panel" id="tab-cli">
         <div class="section-header">
-          <h2>7. CLI y paquete Python (<code>piping_engine</code>)</h2>
-          <p class="section-lead">Motor completo de línea de comandos, solucionador de redes en grafo, gas compresible isotérmico, CoolProp e interfaz de escritorio PySide6.</p>
+          <h2 data-i18n-html="t7_h2">7. CLI y paquete Python (<code>piping_engine</code>)</h2>
+          <p class="section-lead" data-i18n="t7_lead">Motor completo de línea de comandos, solucionador de redes en grafo, gas compresible isotérmico, CoolProp e interfaz de escritorio PySide6.</p>
         </div>
 
-        <h3 class="sub-heading">Instalación local (Python 3.10+)</h3>
-        <pre class="code-block">git clone https://github.com/lorenhey/piping-engine.git
+        <div class="i18n-es">
+          <h3 class="sub-heading">Instalación local (Python 3.10+)</h3>
+          <pre class="code-block">git clone https://github.com/lorenhey/piping-engine.git
 cd piping-engine
 python -m venv .venv
 # Windows (PowerShell): .\.venv\Scripts\Activate.ps1
 # Linux / macOS:        source .venv/bin/activate
 pip install -e ".[dev,gui]"</pre>
 
-        <h3 class="sub-heading">Comandos disponibles en la CLI</h3>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Comando</th>
-                <th>Descripción</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="mono">piping-engine solve &lt;archivo.yaml&gt; [--report]</td>
-                <td>Resuelve presiones nodales y caudales de rama en una red definida en YAML; con <code>--report</code> exporta memoria HTML.</td>
-              </tr>
-              <tr>
-                <td class="mono">piping-engine validate &lt;archivo.yaml&gt;</td>
-                <td>Verifica sintaxis, unidades y conectividad básica del proyecto YAML antes de resolver.</td>
-              </tr>
-              <tr>
-                <td class="mono">piping-engine explain &lt;archivo.yaml&gt; &lt;componente&gt;</td>
-                <td>Muestra flujo másico, velocidad, Reynolds, régimen, modelo de fricción y caída de presión de un componente específico.</td>
-              </tr>
-              <tr>
-                <td class="mono">piping-engine gui</td>
-                <td>Abre la interfaz gráfica local de escritorio implementada en PySide6.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+          <h3 class="sub-heading">Comandos disponibles en la CLI</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Comando</th>
+                  <th>Descripción</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">piping-engine solve &lt;archivo.yaml&gt; [--report]</td>
+                  <td>Resuelve presiones nodales y caudales de rama en una red definida en YAML; con <code>--report</code> exporta memoria HTML.</td>
+                </tr>
+                <tr>
+                  <td class="mono">piping-engine validate &lt;archivo.yaml&gt;</td>
+                  <td>Verifica sintaxis, unidades y conectividad básica del proyecto YAML antes de resolver.</td>
+                </tr>
+                <tr>
+                  <td class="mono">piping-engine explain &lt;archivo.yaml&gt; &lt;componente&gt;</td>
+                  <td>Muestra flujo másico, velocidad, Reynolds, régimen, modelo de fricción y caída de presión de un componente específico.</td>
+                </tr>
+                <tr>
+                  <td class="mono">piping-engine gui</td>
+                  <td>Abre la interfaz gráfica local de escritorio implementada en PySide6.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
-        <h3 class="sub-heading">Ejemplos ejecutables incluidos en el repositorio</h3>
-        <pre class="code-block"># Red con bomba centrífuga y generación de reporte HTML
+          <h3 class="sub-heading">Ejemplos ejecutables incluidos en el repositorio</h3>
+          <pre class="code-block"># Red con bomba centrífuga y generación de reporte HTML
 piping-engine solve examples/system_pump.yaml --report
 
 # Inspección detallada de un tramo específico
@@ -547,8 +657,8 @@ piping-engine solve examples/system_compressible.yaml
 piping-engine validate examples/system1.yaml
 pytest tests/ -v</pre>
 
-        <h3 class="sub-heading">Uso programático desde Python</h3>
-        <pre class="code-block">from piping_engine.core.units import Q_
+          <h3 class="sub-heading">Uso programático desde Python</h3>
+          <pre class="code-block">from piping_engine.core.units import Q_
 from piping_engine.fluids.properties import ConstantFluid
 from piping_engine.core.geometry import PipeGeometry
 from piping_engine.components.pipe import Pipe
@@ -572,13 +682,94 @@ net.add_component(Pipe("P-101", from_node="T1", to_node="T2", geometry=geom))
 
 results = solve_network(net)
 print("Convergió:", results["converged"], "| Flujo:", results["branch_flows"]["P-101"], "kg/s")</pre>
+        </div>
+
+        <div class="i18n-en">
+          <h3 class="sub-heading">Local Installation (Python 3.10+)</h3>
+          <pre class="code-block">git clone https://github.com/lorenhey/piping-engine.git
+cd piping-engine
+python -m venv .venv
+# Windows (PowerShell): .\.venv\Scripts\Activate.ps1
+# Linux / macOS:        source .venv/bin/activate
+pip install -e ".[dev,gui]"</pre>
+
+          <h3 class="sub-heading">Available CLI Commands</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Command</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">piping-engine solve &lt;file.yaml&gt; [--report]</td>
+                  <td>Solves nodal pressures and branch flows for a YAML network; <code>--report</code> exports an HTML calculation report.</td>
+                </tr>
+                <tr>
+                  <td class="mono">piping-engine validate &lt;file.yaml&gt;</td>
+                  <td>Checks syntax, units, and basic connectivity of the YAML project before solving.</td>
+                </tr>
+                <tr>
+                  <td class="mono">piping-engine explain &lt;file.yaml&gt; &lt;component&gt;</td>
+                  <td>Prints mass flow, velocity, Reynolds number, flow regime, friction model, and pressure drop for a specific component.</td>
+                </tr>
+                <tr>
+                  <td class="mono">piping-engine gui</td>
+                  <td>Launches the local desktop GUI built with PySide6.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sub-heading">Runnable Examples Included in the Repository</h3>
+          <pre class="code-block"># Centrifugal pump network with HTML report generation
+piping-engine solve examples/system_pump.yaml --report
+
+# Detailed inspection of a specific pipe segment
+piping-engine explain examples/system_pump.yaml PIPE1
+
+# Isothermal compressible gas line
+piping-engine solve examples/system_compressible.yaml
+
+# Network validation and test suite execution
+piping-engine validate examples/system1.yaml
+pytest tests/ -v</pre>
+
+          <h3 class="sub-heading">Programmatic Usage in Python</h3>
+          <pre class="code-block">from piping_engine.core.units import Q_
+from piping_engine.fluids.properties import ConstantFluid
+from piping_engine.core.geometry import PipeGeometry
+from piping_engine.components.pipe import Pipe
+from piping_engine.network.graph import HydraulicNetwork
+from piping_engine.network.solver import solve_network
+
+water = ConstantFluid("Water", rho=Q_(998.2, "kg/m**3"), mu=Q_(1.002e-3, "Pa*s"))
+net = HydraulicNetwork()
+net.set_fluid(water, T=Q_(20, "degC"), P_ref=Q_(1, "atm"))
+
+net.add_node("T1", elevation=10.0, fixed_pressure=101325.0)
+net.add_node("T2", elevation=0.0, fixed_pressure=101325.0)
+
+geom = PipeGeometry(
+    internal_diameter=Q_(52.5, "mm"),
+    roughness=Q_(0.045, "mm"),
+    length=Q_(100, "m"),
+    elevation_change=Q_(-10.0, "m"),
+)
+net.add_component(Pipe("P-101", from_node="T1", to_node="T2", geometry=geom))
+
+results = solve_network(net)
+print("Converged:", results["converged"], "| Flow:", results["branch_flows"]["P-101"], "kg/s")</pre>
+        </div>
       </section>
 
     </main>
   </div>
 
   <footer class="site-footer">
-    <div class="site-footer-inner">
+    <div class="site-footer-inner i18n-es">
       <p>
         <strong>piping-engine</strong> — Código fuente, documentación y aplicación web estática dedicados al dominio público bajo
         <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">Public Domain — CC0 1.0 Universal</a>
@@ -587,6 +778,17 @@ print("Convergió:", results["converged"], "| Flujo:", results["branch_flows"]["
       </p>
       <p>
         Aviso técnico: los cálculos requieren revisión de ingeniería y no reemplazan normativa aplicable, hojas de datos de fabricante ni verificación en campo.
+      </p>
+    </div>
+    <div class="site-footer-inner i18n-en">
+      <p>
+        <strong>piping-engine</strong> — Source code, documentation, and static web application dedicated to the public domain under
+        <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">Public Domain — CC0 1.0 Universal</a>
+        (<a href="https://github.com/lorenhey/piping-engine/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>).
+        External Python dependencies (NumPy, SciPy, Pint, CoolProp, PySide6, etc.) retain their original licenses.
+      </p>
+      <p>
+        Technical notice: calculations require engineering review and do not replace applicable standards, manufacturer datasheets, or field verification.
       </p>
     </div>
   </footer>

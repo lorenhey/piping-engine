@@ -9,6 +9,11 @@ class HydraulicEngine {
     this.g = 9.80665; // m/s²
   }
 
+  _t(key, params) {
+    if (window.PIPING_I18N) return window.PIPING_I18N.t(key, params);
+    return key;
+  }
+
   /**
    * Número de Reynolds: Re = (rho * |v| * D) / mu
    */
@@ -22,26 +27,26 @@ class HydraulicEngine {
    */
   getFlowRegime(re) {
     if (re <= 0) {
-      return { regime: "Sin flujo", level: "neutral", desc: "Velocidad nula." };
+      return { regime: this._t("eng_no_flow"), level: "neutral", desc: this._t("eng_no_flow_desc") };
     }
     if (re < 2300) {
       return {
-        regime: "Laminar",
+        regime: this._t("eng_laminar"),
         level: "info",
-        desc: "Flujo dominado por viscosidad (f = 64 / Re)."
+        desc: this._t("eng_laminar_desc")
       };
     }
     if (re <= 4000) {
       return {
-        regime: "Transicional",
+        regime: this._t("eng_trans"),
         level: "warn",
-        desc: "Zona de transición (2300 <= Re <= 4000); interpolación lineal entre laminar y turbulento."
+        desc: this._t("eng_trans_desc")
       };
     }
     return {
-      regime: "Turbulento",
+      regime: this._t("eng_turb"),
       level: "ok",
-      desc: "Régimen turbulento resuelto por Colebrook-White."
+      desc: this._t("eng_turb_desc")
     };
   }
 
@@ -63,7 +68,7 @@ class HydraulicEngine {
    */
   calcColebrookWhite(re, relRoughness) {
     if (re <= 0) {
-      return { f: 0, method: "Sin flujo", iterations: 0 };
+      return { f: 0, method: this._t("eng_no_flow"), iterations: 0 };
     }
     if (re < 2300) {
       return { f: 64.0 / Math.max(re, 1e-5), method: "Hagen-Poiseuille (64/Re)", iterations: 0 };
@@ -74,7 +79,7 @@ class HydraulicEngine {
       const alpha = (re - 2300.0) / (4000.0 - 2300.0);
       return {
         f: f_lam + alpha * (turb.f - f_lam),
-        method: "Transición (interpolación laminar-Colebrook)",
+        method: this._t("eng_method_trans"),
         iterations: turb.iterations
       };
     }
@@ -239,7 +244,7 @@ class HydraulicEngine {
         reynolds: 0,
         rel_roughness: diameter > 0 ? (material_roughness_mm / 1000.0) / diameter : 0,
         f: 0,
-        friction_method: "Sin flujo",
+        friction_method: this._t("eng_no_flow"),
         friction_iterations: 0
       };
     }
@@ -303,7 +308,7 @@ class HydraulicEngine {
         reynolds: 0,
         rel_roughness: sysZero.rel_roughness,
         friction_factor: 0,
-        friction_method: "Sin flujo",
+        friction_method: this._t("eng_no_flow"),
         friction_iterations: 0,
         regime_info: this.getFlowRegime(0),
         system_breakdown: sysZero,
@@ -315,8 +320,8 @@ class HydraulicEngine {
         suction_loss_m: 0,
         cavitation_status: {
           level: "danger",
-          label: "Sin caudal (altura insuficiente)",
-          recommendation: `La altura a caudal nulo de la bomba (${shutoff.head_m.toFixed(2)} m) no alcanza la carga estática total del sistema (${sysZero.h_total_m.toFixed(2)} m).`
+          label: this._t("eng_no_op_label"),
+          recommendation: this._t("eng_no_op_rec", { shutoff: shutoff.head_m.toFixed(2), req: sysZero.h_total_m.toFixed(2) })
         }
       };
     }
@@ -449,21 +454,21 @@ class HydraulicEngine {
     if (margin >= 1.0 && ratio >= 1.3) {
       return {
         level: "ok",
-        label: "Conforme (margen adecuado)",
-        recommendation: "NPSHa supera NPSHr con margen ≥ 1.0 m y relación ≥ 1.30. Validar con curva certificada del fabricante."
+        label: this._t("eng_cav_ok_label"),
+        recommendation: this._t("eng_cav_ok_rec")
       };
     }
     if (margin >= 0.3 && ratio >= 1.05) {
       return {
         level: "warn",
-        label: "Margen ajustado",
-        recommendation: "Margen menor al recomendado habitualmente (1.0 m o relación 1.30). Un aumento de temperatura o suciedad en el filtro puede inducir cavitación."
+        label: this._t("eng_cav_warn_label"),
+        recommendation: this._t("eng_cav_warn_rec")
       };
     }
     return {
       level: "danger",
-      label: "Riesgo de cavitación",
-      recommendation: "NPSHa insuficiente respecto de NPSHr. Aumentar nivel estático de succión, reducir pérdidas en aspiración, disminuir velocidad o seleccionar bomba de menor NPSHr."
+      label: this._t("eng_cav_danger_label"),
+      recommendation: this._t("eng_cav_danger_rec")
     };
   }
 

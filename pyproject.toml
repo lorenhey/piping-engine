@@ -5,8 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "piping-engine"
 version = "2.5.0"
-description = "Motor de cálculo hidráulico y termofluido de código abierto para sistemas de tuberías."
-authors = [{ name = "Loren Hey", email = "Lorenzo.Perez@boxmark.com" }]
+description = "Motor de cálculo hidráulico y termofluido de código abierto para sistemas de tuberías. / Open-source hydraulic and thermofluid calculation engine for piping systems."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

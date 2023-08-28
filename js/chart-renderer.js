@@ -24,6 +24,10 @@ class PumpChartRenderer {
     this.resize();
   }
 
+  _t(key, params) {
+    return window.PIPING_I18N ? window.PIPING_I18N.t(key, params) : key;
+  }
+
   getPalette() {
     const isDark = document.documentElement.getAttribute('data-resolved-theme') === 'dark';
     if (isDark) {
@@ -135,7 +139,7 @@ class PumpChartRenderer {
       ctx.fillStyle = pal.textMuted;
       ctx.font = '13px Arial, Helvetica, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Configure los parámetros para trazar las curvas H-Q.', this.width / 2, this.height / 2);
+      ctx.fillText(this._t('chart_empty'), this.width / 2, this.height / 2);
       return;
     }
 
@@ -266,13 +270,13 @@ class PumpChartRenderer {
     ctx.fillStyle = pal.text;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText('Caudal volumétrico Q [m³/h]', this.padding.left + plotW / 2, this.height - 8);
+    ctx.fillText(this._t('chart_axis_q'), this.padding.left + plotW / 2, this.height - 8);
 
     ctx.save();
     ctx.translate(16, this.padding.top + plotH / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textBaseline = 'top';
-    ctx.fillText('Altura manométrica H / NPSHr [m.c.l.]', 0, 0);
+    ctx.fillText(this._t('chart_axis_h'), 0, 0);
     ctx.restore();
 
     ctx.save();
@@ -280,7 +284,7 @@ class PumpChartRenderer {
     ctx.rotate(Math.PI / 2);
     ctx.fillStyle = pal.eta;
     ctx.textBaseline = 'top';
-    ctx.fillText('Rendimiento η [%]', 0, 0);
+    ctx.fillText(this._t('chart_axis_eta'), 0, 0);
     ctx.restore();
 
     ctx.restore();
@@ -374,7 +378,7 @@ class PumpChartRenderer {
 
   renderNoIntersectionBanner(ctx, pal, plotW) {
     ctx.save();
-    const msg = 'Sin intersección: H_bomba(0) < H_estático del sistema';
+    const msg = this._t('chart_no_inter');
     ctx.font = 'bold 12px Arial, Helvetica, sans-serif';
     const w = ctx.measureText(msg).width + 20;
     const x = this.padding.left + (plotW - w) / 2;
@@ -422,7 +426,7 @@ class PumpChartRenderer {
     ctx.stroke();
 
     // Rótulo dimensionado dinámicamente para evitar superposición
-    const line1 = 'Punto de operación (OP)';
+    const line1 = this._t('chart_op_title');
     const line2 = `Q = ${q_op.toFixed(2)} m³/h  |  H = ${h_op.toFixed(2)} m`;
 
     ctx.font = 'bold 11px Arial, Helvetica, sans-serif';
@@ -501,8 +505,8 @@ class PumpChartRenderer {
 
     const lines = [
       { text: `Q = ${q_cursor.toFixed(1)} m³/h`, color: pal.text },
-      { text: `H_bomba = ${pumpVal.head_m.toFixed(1)} m`, color: pal.pump },
-      { text: `H_sistema = ${sysVal.h_total_m.toFixed(1)} m`, color: pal.system },
+      { text: `${this._t('chart_hpump')} = ${pumpVal.head_m.toFixed(1)} m`, color: pal.pump },
+      { text: `${this._t('chart_hsys')} = ${sysVal.h_total_m.toFixed(1)} m`, color: pal.system },
       { text: `η = ${(pumpVal.eta * 100).toFixed(1)} %  |  NPSHr = ${pumpVal.npshr_m.toFixed(1)} m`, color: pal.eta }
     ];
 

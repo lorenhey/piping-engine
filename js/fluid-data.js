@@ -13,71 +13,85 @@ window.PIPING_DATA = {
     water_20: {
       id: "water_20",
       name: "Agua (20 °C)",
+      name_en: "Water (20 °C)",
       temp_c: 20,
       density: 998.2,
       viscosity: 1.002e-3,
       vapor_pressure: 2339,
       source: "Propiedades estándar de referencia (agua líquida a 20 °C, 1 atm).",
+      source_en: "Standard reference properties (liquid water at 20 °C, 1 atm).",
       description: "Agua dulce a temperatura ambiente de planta."
     },
     water_60: {
       id: "water_60",
       name: "Agua caliente (60 °C)",
+      name_en: "Hot water (60 °C)",
       temp_c: 60,
       density: 983.2,
       viscosity: 0.467e-3,
       vapor_pressure: 19940,
       source: "Propiedades estándar de referencia (agua líquida a 60 °C).",
+      source_en: "Standard reference properties (liquid water at 60 °C).",
       description: "Agua de proceso y circuito térmico moderado."
     },
     water_90: {
       id: "water_90",
       name: "Agua a alta temperatura (90 °C)",
+      name_en: "High-temperature water (90 °C)",
       temp_c: 90,
       density: 965.3,
       viscosity: 0.315e-3,
       vapor_pressure: 70140,
       source: "Propiedades estándar de referencia (agua saturada a 90 °C).",
+      source_en: "Standard reference properties (saturated water at 90 °C).",
       description: "Alimentación de caldera o retorno de condensado (alta presión de vapor)."
     },
     therminol_66: {
       id: "therminol_66",
       name: "Aceite térmico sintético (50 °C)",
+      name_en: "Synthetic thermal oil (50 °C)",
       temp_c: 50,
       density: 985.0,
       viscosity: 18.5e-3,
       vapor_pressure: 15.0,
       source: "Valores orientativos de fluido térmico tipo terfenilo hidrogenado a 50 °C.",
+      source_en: "Typical hydrogenated terphenyl thermal fluid values at 50 °C.",
       description: "Circuito de calentamiento indirecto con viscosidad elevada en arranque."
     },
     lube_oil_vg46: {
       id: "lube_oil_vg46",
       name: "Aceite lubricante ISO VG 46 (40 °C)",
+      name_en: "Lubricating oil ISO VG 46 (40 °C)",
       temp_c: 40,
       density: 875.0,
       viscosity: 40.2e-3,
       vapor_pressure: 1.0,
       source: "Valores típicos de aceite mineral ISO VG 46 a 40 °C.",
+      source_en: "Typical ISO VG 46 mineral oil values at 40 °C.",
       description: "Línea de lubricación o central hidráulica (flujo frecuentemente laminar)."
     },
     glycol_50: {
       id: "glycol_50",
       name: "Etilenglicol 50 % v/v en agua (20 °C)",
+      name_en: "Ethylene glycol 50% v/v in water (20 °C)",
       temp_c: 20,
       density: 1070.0,
       viscosity: 3.50e-3,
       vapor_pressure: 1800,
       source: "Valores típicos de mezcla agua-etilenglicol 50/50 a 20 °C.",
+      source_en: "Typical 50/50 water-ethylene glycol mixture values at 20 °C.",
       description: "Solución anticongelante para circuitos de agua helada (chillers)."
     },
     diesel: {
       id: "diesel",
       name: "Gasoil / combustible diésel (20 °C)",
+      name_en: "Diesel fuel (20 °C)",
       temp_c: 20,
       density: 835.0,
       viscosity: 3.20e-3,
       vapor_pressure: 500,
       source: "Valores orientativos de combustible diésel comercial a 20 °C.",
+      source_en: "Typical commercial diesel fuel values at 20 °C.",
       description: "Línea de transferencia de combustible a grupos o quemadores."
     }
   },
@@ -86,36 +100,42 @@ window.PIPING_DATA = {
     commercial_steel: {
       id: "commercial_steel",
       name: "Acero al carbono comercial (nuevo)",
+      name_en: "Commercial carbon steel (new)",
       roughness_mm: 0.045,
       description: "Cañería de acero comercial limpia (valor orientativo; depende del estado interior)."
     },
     stainless_steel: {
       id: "stainless_steel",
       name: "Acero inoxidable estirado (AISI 304/316)",
+      name_en: "Drawn stainless steel (AISI 304/316)",
       roughness_mm: 0.015,
       description: "Tubería inoxidable de servicio limpio o sanitario."
     },
     pvc_hdpe: {
       id: "pvc_hdpe",
       name: "Termoplástico liso (PVC / PEAD / PP)",
+      name_en: "Smooth thermoplastic (PVC / HDPE / PP)",
       roughness_mm: 0.0015,
       description: "Conducción de agua tratada, efluentes o dosificación."
     },
     galvanized_steel: {
       id: "galvanized_steel",
       name: "Acero galvanizado",
+      name_en: "Galvanized steel",
       roughness_mm: 0.150,
       description: "Servicios auxiliares o redes de agua general."
     },
     cast_iron: {
       id: "cast_iron",
       name: "Hierro fundido / fundición dúctil",
+      name_en: "Cast iron / ductile iron",
       roughness_mm: 0.260,
       description: "Aducciones principales y conducciones enterradas."
     },
     corroded_steel: {
       id: "corroded_steel",
       name: "Acero envejecido con incrustación leve",
+      name_en: "Aged steel with light scaling",
       roughness_mm: 0.450,
       description: "Cañería en servicio prolongado con depósitos o corrosión moderada."
     }
@@ -158,6 +178,7 @@ window.PIPING_DATA = {
     {
       id: "pump_iso_50_32_160",
       name: "Centrífuga genérica 50-32-160 (2900 RPM, curva ilustrativa)",
+      name_en: "Generic centrifugal 50-32-160 (2900 RPM, illustrative curve)",
       nominal_speed_rpm: 2900,
       nominal_hz: 50.0,
       h_poly: [-0.015, -0.12, 34.5],
@@ -171,6 +192,7 @@ window.PIPING_DATA = {
     {
       id: "pump_iso_65_40_200",
       name: "Centrífuga genérica 65-40-200 (2900 RPM, curva ilustrativa)",
+      name_en: "Generic centrifugal 65-40-200 (2900 RPM, illustrative curve)",
       nominal_speed_rpm: 2900,
       nominal_hz: 50.0,
       h_poly: [-0.009, -0.08, 52.0],
@@ -184,6 +206,7 @@ window.PIPING_DATA = {
     {
       id: "pump_low_speed_80_50",
       name: "Centrífuga genérica 80-50-250 (1450 RPM, curva ilustrativa)",
+      name_en: "Generic centrifugal 80-50-250 (1450 RPM, illustrative curve)",
       nominal_speed_rpm: 1450,
       nominal_hz: 50.0,
       h_poly: [-0.0035, -0.03, 21.0],
@@ -200,7 +223,9 @@ window.PIPING_DATA = {
     {
       id: "preset_water_transfer",
       title: "Trasvase de agua (20 °C) a tanque elevado",
+      title_en: "Water transfer (20 °C) to elevated tank",
       summary: "NPS 2\" Sch 40 · Δz = 15 m · L_imp = 80 m · 2900 RPM",
+      summary_en: "NPS 2\" Sch 40 · Δz = 15 m · L_disc = 80 m · 2900 RPM",
       fluid: "water_20",
       pipe_nps: "2\"",
       pipe_sch: "sch40_id_mm",
@@ -229,7 +254,9 @@ window.PIPING_DATA = {
     {
       id: "preset_hot_water_cavitation",
       title: "Agua caliente (90 °C) — verificación de NPSH",
+      title_en: "Hot water (90 °C) — NPSH check",
       summary: "NPS 2-1/2\" Sch 40 · Pv = 70.1 kPa · Succión inundada +2.2 m",
+      summary_en: "NPS 2-1/2\" Sch 40 · Pv = 70.1 kPa · Flooded suction +2.2 m",
       fluid: "water_90",
       pipe_nps: "2-1/2\"",
       pipe_sch: "sch40_id_mm",
@@ -257,7 +284,9 @@ window.PIPING_DATA = {
     {
       id: "preset_thermal_oil",
       title: "Circuito de aceite térmico (50 °C, alta viscosidad)",
+      title_en: "Thermal oil loop (50 °C, high viscosity)",
       summary: "NPS 2-1/2\" Sch 40 · μ = 18.5 mPa·s · L_imp = 90 m",
+      summary_en: "NPS 2-1/2\" Sch 40 · μ = 18.5 mPa·s · L_disc = 90 m",
       fluid: "therminol_66",
       pipe_nps: "2-1/2\"",
       pipe_sch: "sch40_id_mm",
@@ -286,7 +315,9 @@ window.PIPING_DATA = {
     {
       id: "preset_glycol_chiller",
       title: "Recirculación etilenglicol 50 % (gran caudal, 1450 RPM)",
+      title_en: "50% ethylene glycol recirculation (high flow, 1450 RPM)",
       summary: "NPS 4\" Sch 40 · Δz = 6 m · L_imp = 65 m · 1450 RPM",
+      summary_en: "NPS 4\" Sch 40 · Δz = 6 m · L_disc = 65 m · 1450 RPM",
       fluid: "glycol_50",
       pipe_nps: "4\"",
       pipe_sch: "sch40_id_mm",
